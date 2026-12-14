@@ -21,3 +21,10 @@ Não foi executada a bateria completa de estresse original. Captura de tela real
 - Relógio monotônico para duração, pausas e cadência; captura de janela indisponível não muda silenciosamente para tela inteira.
 - Compilação OK; 8 testes unitários aprovados (4 novos). Integração FFmpeg: vídeo sintético de 3 s com áudio de 0,5 s preservou 3 s; PNG válido e instante fora do vídeo recusado; duas exportações MKV sem colisão.
 - Captura física Windows, sincronização de hardware, recuperação de travamentos e instalador continuam pendentes.
+
+## Rodada 3 — espaço em disco e encerramento de captura local
+- Verifica espaço livre nas pastas de temporários e saída antes de iniciar e a cada 2 segundos durante captura local, inclusive pausada. Reserva padrão: 512 MiB (`reserva_disco_mib` no config.json). Se faltar espaço ou a consulta falhar, interrompe a captura e tenta finalizar normalmente.
+- Exceção no worker ou erro explícito de escrita encerra a captura; a interface detecta o worker encerrado e chama STOP, exibindo o motivo quando termina. Tamanho menor que 2 pixels é recusado no modo tela.
+- Copia o frame antes de aplicar mouse/webcam para evitar acumular sobreposições em frames repetidos.
+- Verificação: compilação e 14 testes unitários aprovados (6 novos, com disco e falhas simulados). Não houve captura física, teste visual de interface ou teste com disco realmente cheio.
+- A reserva não garante espaço suficiente para recodificar vídeos longos nem recupera MP4 interrompido por queda de energia. Modos remoto e múltiplo não receberam este monitor nesta rodada.

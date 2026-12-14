@@ -549,8 +549,9 @@ class App(tk.Tk):
                                      config.PASTA_SAIDA,
                                      on_status=self._status_thread)
             self.gravador.iniciar()
-            if not self.gravador.gravando:
-                raise RuntimeError("Veja a mensagem de status: falta alguma dependencia.")
+            if not self.gravador.gravando and self.gravador._thread_video is None:
+                raise RuntimeError(self.gravador.motivo_encerramento or
+                                   "Veja a mensagem de status: falta alguma dependencia.")
             self._modo_gravando(True)
         except Exception as e:
             self._erro_fatal("Nao consegui iniciar a gravacao", e)
@@ -627,9 +628,11 @@ class App(tk.Tk):
             nota = None
             multi_qtd = None
             arquivo = None
+            motivo = None
             try:
                 if self.gravador:
                     arquivo = self.gravador.parar()
+                    motivo = self.gravador.motivo_encerramento
                     if self.gravador._thread_video is not None:
                         self.after(0, self._parada_pendente)
                         return
@@ -649,7 +652,7 @@ class App(tk.Tk):
                     self.multi = None
             except Exception as e:
                 print("[parar] erro:", e)
-            self.after(0, lambda: self._pos_gravacao(nota, multi_qtd, arquivo))
+            self.after(0, lambda: self._pos_gravacao(nota, multi_qtd, arquivo, motivo))
         threading.Thread(target=trabalho, daemon=True).start()
         self._status("Finalizando...")
 
@@ -658,10 +661,12 @@ class App(tk.Tk):
         self.btn_rec.config(state="normal")
         self._status("Captura encerrando: clique STOP novamente.")
 
-    def _pos_gravacao(self, nota, multi_qtd=None, arquivo=None):
+    def _pos_gravacao(self, nota, multi_qtd=None, arquivo=None, motivo=None):
         self._finalizando = False
         self.btn_rec.config(state="normal")
         self._modo_gravando(False)
+        if motivo:
+            self._status(motivo + (" Arquivo salvo." if arquivo else ""))
         if arquivo and os.path.exists(arquivo):
             self._ultimo_arquivo = arquivo
             self._atualizar_ultimo_arquivo()
@@ -866,6 +871,11 @@ class App(tk.Tk):
     def _tick_timer(self):
         try:
             fonte = self.gravador or self.multi
+            if (self.gravando and self.gravador and not self._finalizando
+                    and not self.gravador.gravando
+                    and self.gravador._thread_video is not None
+                    and not self.gravador._thread_video.is_alive()):
+                self._parar()
             if self.gravando and fonte:
                 seg = int(fonte.tempo_decorrido())
                 h, r = divmod(seg, 3600)

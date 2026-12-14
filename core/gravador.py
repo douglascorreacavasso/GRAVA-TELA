@@ -38,6 +38,7 @@ from .audio import CapturaAudio
 from .destaque_mouse import DestaqueMouse
 from .validacao import ValidadorGravacao
 from .captura_tela import CapturaTela
+from .espaco import ReservaDisco
 
 if EH_WINDOWS:
     from .janelas import CapturaJanela
@@ -77,6 +78,8 @@ class Gravador:
         self._t_inicio = 0.0
         self._pausa_acumulada = 0.0
         self._pausa_inicio = 0.0
+        self.motivo_encerramento = None
+        self._reserva = None
 
     def _log(self, msg):
         print("[gravador]", msg)
@@ -90,9 +93,30 @@ class Gravador:
             base -= (time.monotonic() - self._pausa_inicio)
         return max(0.0, base)
 
+    def _interromper(self, motivo):
+        self.motivo_encerramento = motivo
+        self.gravando = False
+        self._log(motivo)
+
+    def _verificar_disco(self):
+        if self._reserva:
+            motivo = self._reserva.verificar()
+            if motivo:
+                self._interromper(motivo)
+                return False
+        return True
+
+    def _executar_captura(self, loop):
+        try:
+            loop()
+        except Exception as e:
+            self._interromper(f"Falha na captura: {e}")
+        finally:
+            self.gravando = False
+
     # ---------- controle ----------
     def iniciar(self):
-        if self.gravando:
+        if self.gravando or self._thread_video is not None:
             return
         if cv2 is None:
             self._log("ERRO: falta opencv-python. Rode o iniciar.bat/sh pra instalar.")
@@ -116,6 +140,19 @@ class Gravador:
                 self._log("ERRO: falta mss e pillow. "
                           "Rode o iniciar.bat/sh pra instalar.")
                 return
+
+        self.motivo_encerramento = None
+        try:
+            for pasta in (self.pasta_temp, self.pasta_saida):
+                os.makedirs(pasta, exist_ok=True)
+            self._reserva = ReservaDisco((self.pasta_temp, self.pasta_saida),
+                                         self.cfg.get("reserva_disco_mib", 512))
+            motivo = self._reserva.verificar(forcar=True)
+        except (OSError, ValueError, TypeError) as e:
+            motivo = f"Falha preparando armazenamento: {e}"
+        if motivo:
+            self._interromper(motivo)
+            return
 
         ts = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
         self._arq_video = os.path.join(self.pasta_temp, f"video_{ts}.mp4")
@@ -155,12 +192,12 @@ class Gravador:
 
         if alvo == "janela":
             self._thread_video = threading.Thread(
-                target=self._loop_janela, daemon=True)
+                target=self._executar_captura, args=(self._loop_janela,), daemon=True)
         else:
             self._thread_video = threading.Thread(
-                target=self._loop_tela, daemon=True)
+                target=self._executar_captura, args=(self._loop_tela,), daemon=True)
+        self._log("Iniciando captura...")
         self._thread_video.start()
-        self._log("Gravando...")
 
     def pausar(self):
         if not self.gravando:
@@ -234,9 +271,9 @@ class Gravador:
                           preferir=preferir, on_status=self._log)
 
         w0, h0 = cap.tamanho()
-        if w0 == 0 or h0 == 0:
-            self._log("ERRO: captura de tela nao inicializou.")
-            self.gravando = False
+        if w0 < 2 or h0 < 2:
+            cap.fechar()
+            self._interromper("ERRO: tamanho de captura de tela invalido.")
             return
 
         largura = w0 - (w0 % 2)
@@ -261,12 +298,15 @@ class Gravador:
             cap.fechar()
             return
 
+        self._log("Gravando...")
         ultimo = None
         pretos_seguidos = 0
         ja_trocou = False
         prox = time.monotonic()
         try:
             while self.gravando:
+                if not self._verificar_disco():
+                    break
                 if self.pausado:
                     time.sleep(0.05); prox = time.monotonic(); continue
 
@@ -304,6 +344,7 @@ class Gravador:
                     except Exception:
                         pass
 
+                frame = frame.copy()
                 if mostrar_mouse:
                     try:
                         frame = self.destaque.aplicar(frame, deslocamento)
@@ -316,7 +357,8 @@ class Gravador:
                 try:
                     out.write(frame)
                 except Exception as e:
-                    self._log(f"Erro ao gravar frame: {e}")
+                    self._interromper(f"Erro ao gravar frame: {e}")
+                    break
 
                 prox += intervalo
                 dorme = prox - time.monotonic()
@@ -364,10 +406,13 @@ class Gravador:
             self.gravando = False
             return
 
+        self._log("Gravando...")
         # no modo janela o mouse NAO e desenhado (voce pediu isso)
         prox = time.monotonic()
         try:
             while self.gravando:
+                if not self._verificar_disco():
+                    break
                 if self.pausado:
                     time.sleep(0.05); prox = time.monotonic(); continue
 
@@ -391,7 +436,8 @@ class Gravador:
                 try:
                     out.write(frame)
                 except Exception as e:
-                    self._log(f"Erro ao gravar frame de janela: {e}")
+                    self._interromper(f"Erro ao gravar frame de janela: {e}")
+                    break
 
                 prox += intervalo
                 dorme = prox - time.monotonic()
