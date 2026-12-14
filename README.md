@@ -50,3 +50,6 @@ python -m core.audio_disco "_temp/audio_DATA.wav" "gravacoes/audio_recuperado.wa
 ```
 
 A base é o nome do WAV que seria gerado, mesmo se não existir; a ferramenta encontra `.mic.f32` e `.sis.f32` correspondentes. Depois use o WAV recuperado com `recuperar.py --audio`. A recuperação não altera fontes. Consumo PCM: cerca de 1,38 GB/h por fonte, além do WAV final. O modo de áudio por processo WASAPI ainda usa o motor anterior. Não há compensação de latência ou deriva de hardware.
+
+## Recuperação visual de PCM (V8)
+Na central **Recuperar**, a coluna Áudio indica WAV, PCM ou Não. Marque **Incluir áudio** para combinar o vídeo recuperável com a faixa existente. Se não houver WAV, o PCM é convertido automaticamente em WAV temporário, integrado ao MP4 e o temporário é removido. O WAV existente tem prioridade. A seleção de outra sessão desmarca a opção. As fontes originais são preservadas. Feche outras instâncias antes de recuperar; a conversão precisa de espaço adicional no destino. A sincronização continua assumindo início comum.
