@@ -1,0 +1,15 @@
+# === Obrigatorias ===
+mss>=9.0.1
+opencv-python>=4.8.0
+numpy>=1.24.0
+pillow>=10.0.0
+soundcard>=0.4.3
+soundfile>=0.12.1
+keyboard>=0.13.5
+
+# === Opcionais (legendas / traducao / transcricao) ===
+# Descomente conforme o que quiser usar:
+# faster-whisper>=1.0.0     # transcricao rapida (recomendado)
+# openai-whisper>=20231117  # transcricao (alternativa)
+# SpeechRecognition>=3.10   # transcricao (fallback gratis)
+# deep-translator>=1.11.0   # traducao automatica

@@ -1,0 +1,1 @@
+# pacote core do GravadorPro

@@ -1,0 +1,28 @@
+# GRAVA-TELA — GravadorPro
+
+Aplicativo desktop de captura de tela, região, janela, webcam e áudio. O projeto mantém a interface original e os módulos de gravação, validação, exportação, legendas e captura múltipla.
+
+## Executar
+- Windows: `iniciar.bat`.
+- Linux: `bash iniciar.sh` (recursos específicos do Windows não estão disponíveis).
+- Manual completo: [LEIA-ME.md](LEIA-ME.md).
+
+Grave somente conteúdo e dispositivos que você está autorizado a capturar. O agente remoto original não tem criptografia; utilize somente rede privada confiável/VPN, com consentimento e senha exclusiva de pelo menos 12 caracteres.
+
+```mermaid
+flowchart TD
+  A[Interface desktop] --> B[Seleção de modo]
+  B --> C[Tela / região / janela]
+  B --> D[Múltiplas janelas]
+  B --> E[Remoto autorizado]
+  C --> F[Captura de vídeo e áudio]
+  D --> F
+  E --> G[Recepção de frames]
+  F --> H[Validação e arquivo temporário]
+  G --> I[MP4]
+  H --> J[Finalização e codecs]
+  J --> I
+  I --> K[Relatório / exportação / legendas]
+```
+
+Perfis de navegador, configurações pessoais, gravações, temporários e dependências instaladas são locais e não devem ser publicados.

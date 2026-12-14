@@ -1,0 +1,12 @@
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+/config.json
+/perfis/
+/_temp/
+/gravacoes/
+*.log
+.env
+*.mp4
+*.wav
