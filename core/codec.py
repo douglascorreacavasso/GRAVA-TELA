@@ -21,6 +21,8 @@ import os
 import sys
 import shutil
 import subprocess
+import tempfile
+import math
 
 EH_WINDOWS = sys.platform.startswith("win")
 
@@ -136,7 +138,7 @@ def recodificar(entrada, formato="h264", crf=23,
         cmd += ["-c:v", encoder] + _args_qualidade(encoder, crf)
         cmd += ["-pix_fmt", "yuv420p", "-movflags", "+faststart"]
         if tem_audio:
-            cmd += ["-c:a", "aac", "-shortest"]
+            cmd += ["-c:a", "aac", "-af", "apad", "-shortest"]
         cmd += [saida]
         log(f"Recodificando em {formato.upper()} com {encoder}...")
         try:
@@ -168,7 +170,7 @@ def _apenas_audio_se_possivel(video, audio, log):
         return video
     saida = os.path.splitext(video)[0] + "_av.mp4"
     cmd = ["ffmpeg", "-y", "-i", video, "-i", audio,
-           "-c:v", "copy", "-c:a", "aac", "-shortest", saida]
+           "-c:v", "copy", "-c:a", "aac", "-af", "apad", "-shortest", saida]
     try:
         kwargs = {"check": True, "stdout": subprocess.DEVNULL,
                   "stderr": subprocess.DEVNULL}
@@ -203,48 +205,79 @@ FORMATOS_EXPORTACAO = {
 }
 
 
-def converter_video(entrada, formato_saida, saida=None, on_status=None):
-    """
-    Converte video para outro formato. Tenta multiplos metodos.
-    formato_saida: chave de FORMATOS_EXPORTACAO (mp4, mkv, webm, avi, gif, mp3, wav)
-    """
-    log = on_status or (lambda m: None)
-    if not tem_ffmpeg():
-        log("ffmpeg ausente: conversao indisponivel.")
-        return entrada
+def _temporario_exportacao(destino):
+    """Saida isolada, no mesmo volume e com extensao reconhecida pelo FFmpeg."""
+    pasta = os.path.dirname(os.path.abspath(destino))
+    fd, nome = tempfile.mkstemp(prefix=".gravapro-", suffix=os.path.splitext(destino)[1], dir=pasta)
+    os.close(fd)
+    return nome
 
-    info = FORMATOS_EXPORTACAO.get(formato_saida)
-    if not info:
-        log(f"Formato '{formato_saida}' desconhecido.")
-        return entrada
 
-    if saida is None:
-        base = os.path.splitext(entrada)[0]
-        saida = base + "_conv" + info["ext"]
-
-    kwargs_sub = {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
-    if EH_WINDOWS:
-        kwargs_sub["creationflags"] = subprocess.CREATE_NO_WINDOW
-
-    metodos = _metodos_conversao(entrada, formato_saida, saida)
-
-    for i, (desc, cmd) in enumerate(metodos):
-        log(f"Tentando conversao: {desc}...")
+def _publicar_exportacao(temporario, destino, numerar):
+    """Publica sem sobrescrever: reserva exclusiva e substituicao atomica."""
+    if os.path.getsize(temporario) <= 0:
+        raise OSError("Saida vazia")
+    base, ext = os.path.splitext(destino)
+    for i in range(10000):
+        candidato = destino if i == 0 else f"{base}_{i}{ext}"
         try:
-            subprocess.run(cmd, check=True, **kwargs_sub)
-            if os.path.exists(saida) and os.path.getsize(saida) > 0:
-                tam = os.path.getsize(saida) // 1024
-                log(f"Convertido com sucesso ({tam} KB): {os.path.basename(saida)}")
-                return saida
-        except Exception as e:
-            log(f"  Metodo {i + 1} falhou: {e}")
-            if os.path.exists(saida):
-                try:
-                    os.remove(saida)
-                except Exception:
-                    pass
+            with open(candidato, "xb"):
+                pass
+        except FileExistsError:
+            if numerar:
+                continue
+            raise
+        try:
+            os.replace(temporario, candidato)
+            return candidato
+        except OSError:
+            os.remove(candidato)
+            raise
+    raise OSError("Limite de nomes de exportacao atingido")
 
-    log("Todos os metodos de conversao falharam.")
+
+def _remover_exportacao(nome):
+    try:
+        os.remove(nome)
+    except OSError:
+        pass
+
+
+def converter_video(entrada, formato_saida, saida=None, on_status=None):
+    """Exporta para novo arquivo, preservando entrada e exportacoes existentes."""
+    log = on_status or (lambda m: None)
+    info = FORMATOS_EXPORTACAO.get(formato_saida)
+    if not tem_ffmpeg() or not info or not os.path.isfile(entrada):
+        log("Conversao indisponivel: confira FFmpeg, formato e entrada.")
+        return entrada
+    numerar = saida is None
+    if numerar:
+        saida = os.path.splitext(entrada)[0] + "_conv" + info["ext"]
+    if os.path.lexists(saida) and not numerar:
+        log("Destino ja existe; nenhum arquivo foi alterado.")
+        return entrada
+    kwargs = {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL, "stdin": subprocess.DEVNULL}
+    if EH_WINDOWS:
+        kwargs["creationflags"] = subprocess.CREATE_NO_WINDOW
+    temporario = None
+    try:
+        temporario = _temporario_exportacao(saida)
+        for desc, cmd in _metodos_conversao(entrada, formato_saida, temporario):
+            log(f"Tentando conversao: {desc}...")
+            try:
+                _remover_exportacao(temporario)
+                subprocess.run(cmd, check=True, **kwargs)
+                resultado = _publicar_exportacao(temporario, saida, numerar)
+                log(f"Convertido com sucesso: {os.path.basename(resultado)}")
+                return resultado
+            except Exception as e:
+                log(f"Metodo falhou: {e}")
+    except OSError as e:
+        log(f"Exportacao indisponivel: {e}")
+    finally:
+        if temporario:
+            _remover_exportacao(temporario)
+    log("Todos os metodos de conversao falharam; original preservado.")
     return entrada
 
 
@@ -336,21 +369,37 @@ def _metodos_conversao(entrada, fmt, saida):
 
 
 def extrair_frame(video, segundo=0.0, saida=None, on_status=None):
-    """Extrai um frame do video como imagem PNG."""
+    """Extrai PNG sem retornar sucesso para uma imagem vazia ou inexistente."""
     log = on_status or (lambda m: None)
-    if not tem_ffmpeg():
-        log("ffmpeg ausente.")
+    try:
+        segundo = float(segundo)
+        if not math.isfinite(segundo) or segundo < 0:
+            raise ValueError("Instante invalido")
+    except (ValueError, TypeError, OverflowError) as e:
+        log(str(e))
         return None
-    if saida is None:
-        saida = os.path.splitext(video)[0] + f"_frame_{int(segundo)}s.png"
-    cmd = ["ffmpeg", "-y", "-ss", str(segundo), "-i", video,
-           "-frames:v", "1", "-q:v", "2", saida]
-    kwargs = {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
+    if not tem_ffmpeg() or not os.path.isfile(video):
+        log("FFmpeg ou video indisponivel.")
+        return None
+    numerar = saida is None
+    if numerar:
+        saida = os.path.splitext(video)[0] + f"_frame_{segundo:g}s.png"
+    if not numerar and os.path.lexists(saida):
+        log("Destino ja existe; nenhum arquivo foi alterado.")
+        return None
+    temporario = None
+    kwargs = {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL, "stdin": subprocess.DEVNULL}
     if EH_WINDOWS:
         kwargs["creationflags"] = subprocess.CREATE_NO_WINDOW
     try:
+        temporario = _temporario_exportacao(saida)
+        cmd = ["ffmpeg", "-y", "-ss", str(segundo), "-i", video,
+               "-frames:v", "1", "-q:v", "2", temporario]
         subprocess.run(cmd, check=True, **kwargs)
-        return saida
+        return _publicar_exportacao(temporario, saida, numerar)
     except Exception as e:
         log(f"Erro extraindo frame: {e}")
         return None
+    finally:
+        if temporario:
+            _remover_exportacao(temporario)

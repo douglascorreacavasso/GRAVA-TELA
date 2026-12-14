@@ -13,3 +13,11 @@
 - Teste de integração com FFmpeg: 30 frames sintéticos recodificados de MP4V para H.264. NVENC e QSV falharam no ambiente; libx264 completou. ffprobe confirmou H.264 e 30 frames.
 
 Não foi executada a bateria completa de estresse original. Captura de tela real, WASAPI/DXGI, webcam física, atalhos globais, janela remota e instalação no Windows ainda exigem validação em máquina Windows. Sem alegação de teste visual ou instalador executável novo. As funcionalidades originais foram preservadas no código, não certificadas por teste de ponta a ponta.
+
+## Rodada 2 — exportação segura e duração
+- Exportações e PNGs usam temporário exclusivo; não sobrescrevem arquivos existentes. Exportações automáticas recebem sufixo numérico em colisões; destino explícito existente é recusado.
+- Extração de frame rejeita instante inválido e saída vazia; falhas preservam a entrada.
+- Mux preenche áudio curto com silêncio até o fim do vídeo, evitando truncamento pelo `-shortest`.
+- Relógio monotônico para duração, pausas e cadência; captura de janela indisponível não muda silenciosamente para tela inteira.
+- Compilação OK; 8 testes unitários aprovados (4 novos). Integração FFmpeg: vídeo sintético de 3 s com áudio de 0,5 s preservou 3 s; PNG válido e instante fora do vídeo recusado; duas exportações MKV sem colisão.
+- Captura física Windows, sincronização de hardware, recuperação de travamentos e instalador continuam pendentes.

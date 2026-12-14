@@ -85,9 +85,9 @@ class Gravador:
     def tempo_decorrido(self):
         if not self.gravando:
             return 0.0
-        base = time.time() - self._t_inicio - self._pausa_acumulada
+        base = time.monotonic() - self._t_inicio - self._pausa_acumulada
         if self.pausado:
-            base -= (time.time() - self._pausa_inicio)
+            base -= (time.monotonic() - self._pausa_inicio)
         return max(0.0, base)
 
     # ---------- controle ----------
@@ -105,9 +105,8 @@ class Gravador:
 
         if alvo == "janela" and CapturaJanela is None:
             self._log("Captura de janela indisponivel neste sistema. "
-                      "Caindo para captura de tela inteira.")
-            alvo = "tela"
-            self.cfg["alvo"] = "tela"
+                      "Escolha tela ou regiao explicitamente.")
+            return
 
         if alvo != "janela" and mss is None:
             try:
@@ -129,7 +128,7 @@ class Gravador:
         self.gravando = True
         self.pausado = False
         self._pausa_acumulada = 0.0
-        self._t_inicio = time.time()
+        self._t_inicio = time.monotonic()
 
         if self.cfg.get("validacao_ativa", True):
             self.validador = ValidadorGravacao(
@@ -171,9 +170,9 @@ class Gravador:
             self.audio.pausado = self.pausado
         self._log("Pausado." if self.pausado else "Retomado.")
         if self.pausado:
-            self._pausa_inicio = time.time()
+            self._pausa_inicio = time.monotonic()
         else:
-            self._pausa_acumulada += time.time() - self._pausa_inicio
+            self._pausa_acumulada += time.monotonic() - self._pausa_inicio
 
     def parar(self):
         if not self.gravando and self._thread_video is None:
@@ -265,18 +264,18 @@ class Gravador:
         ultimo = None
         pretos_seguidos = 0
         ja_trocou = False
-        prox = time.time()
+        prox = time.monotonic()
         try:
             while self.gravando:
                 if self.pausado:
-                    time.sleep(0.05); prox = time.time(); continue
+                    time.sleep(0.05); prox = time.monotonic(); continue
 
                 frame = cap.grab()
                 if frame is None:
                     # dxcam devolve None quando a tela nao mudou -> repete
                     if ultimo is None:
                         time.sleep(0.005)
-                        prox = time.time()
+                        prox = time.monotonic()
                         continue
                     frame = ultimo
                 else:
@@ -320,11 +319,11 @@ class Gravador:
                     self._log(f"Erro ao gravar frame: {e}")
 
                 prox += intervalo
-                dorme = prox - time.time()
+                dorme = prox - time.monotonic()
                 if dorme > 0:
                     time.sleep(dorme)
                 else:
-                    prox = time.time()
+                    prox = time.monotonic()
         finally:
             out.release()
             cap.fechar()
@@ -366,11 +365,11 @@ class Gravador:
             return
 
         # no modo janela o mouse NAO e desenhado (voce pediu isso)
-        prox = time.time()
+        prox = time.monotonic()
         try:
             while self.gravando:
                 if self.pausado:
-                    time.sleep(0.05); prox = time.time(); continue
+                    time.sleep(0.05); prox = time.monotonic(); continue
 
                 frame = cap.frame()
                 if frame is None:
@@ -395,11 +394,11 @@ class Gravador:
                     self._log(f"Erro ao gravar frame de janela: {e}")
 
                 prox += intervalo
-                dorme = prox - time.time()
+                dorme = prox - time.monotonic()
                 if dorme > 0:
                     time.sleep(dorme)
                 else:
-                    prox = time.time()
+                    prox = time.monotonic()
         finally:
             out.release()
 
