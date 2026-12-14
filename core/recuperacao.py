@@ -56,7 +56,7 @@ class CentralRecuperacao(tk.Toplevel):
         tk.Label(self, text='CENTRAL DE RECUPERAÇÃO', bg='#121418', fg='#00d4f5',
                  font=('TkDefaultFont', 16, 'bold')).pack(anchor='w', padx=16, pady=12)
         tk.Label(self, text='Partes fechadas podem ser recuperadas. Feche outras instâncias do gravador.\n'
-                 'O áudio fica separado; a última parte aberta pode estar incompleta.',
+                 'Inclua o WAV se disponível. A última parte aberta pode estar incompleta.',
                  bg='#121418', fg='#eaeef4', justify='left', wraplength=610).pack(anchor='w', padx=16)
         quadro = ttk.Frame(self)
         quadro.pack(fill='both', expand=True, padx=16, pady=12)
@@ -76,6 +76,9 @@ class CentralRecuperacao(tk.Toplevel):
         self.atualizar.pack(side='left')
         self.recuperar = ttk.Button(acoes, text='Recuperar MP4', command=self.iniciar)
         self.recuperar.pack(side='left', padx=8)
+        self.incluir_audio = tk.BooleanVar(value=False)
+        self.chk_audio = ttk.Checkbutton(acoes, text='Incluir WAV', variable=self.incluir_audio)
+        self.chk_audio.pack(side='left', padx=8)
         ttk.Button(acoes, text='Fechar', command=self.fechar).pack(side='right')
         self.status = tk.StringVar()
         tk.Label(self, textvariable=self.status, bg='#121418', fg='#00d4f5',
@@ -102,6 +105,10 @@ class CentralRecuperacao(tk.Toplevel):
         s = self.sessoes[int(ids[0])] if ids else None
         self.recuperar.config(state='normal' if s and s.completas and not self.ocupada
                               and shutil.which('ffmpeg') else 'disabled')
+        habilitar_audio = bool(s and s.audio and not self.ocupada)
+        self.chk_audio.config(state='normal' if habilitar_audio else 'disabled')
+        if not self.ocupada and not habilitar_audio:
+            self.incluir_audio.set(False)
         if s and not self.ocupada:
             self.status.set(f'{s.completas} parte(s) fechada(s); WAV: {s.audio or "não encontrado"}.')
         if not shutil.which('ffmpeg'):
@@ -120,16 +127,18 @@ class CentralRecuperacao(tk.Toplevel):
                     filetypes=[('Vídeo MP4', '*.mp4')])
         if not destino:
             return
+        audio = s.audio if self.incluir_audio.get() else None
         self.ocupada = True
+        self.chk_audio.config(state='disabled')
         self.atualizar.config(state='disabled')
         self.recuperar.config(state='disabled')
         self.status.set('Recuperando partes fechadas...')
-        threading.Thread(target=self.trabalho, args=(s.pasta, destino)).start()
+        threading.Thread(target=self.trabalho, args=(s.pasta, destino, audio)).start()
         self.after(100, self.consultar)
 
-    def trabalho(self, pasta, destino):
+    def trabalho(self, pasta, destino, audio=None):
         try:
-            self.resultados.put((juntar(pasta, destino), None))
+            self.resultados.put((juntar(pasta, destino, audio=audio), None))
         except Exception as e:
             self.resultados.put((None, str(e)))
 
@@ -143,7 +152,7 @@ class CentralRecuperacao(tk.Toplevel):
         self.atualizar.config(state='normal')
         self.selecao()
         if erro is not None:
-            self.status.set(f'Falha: {erro}. Fontes preservadas.')
+            self.status.set(f'Falha: {erro}. Fontes preservadas. Se incluiu WAV, tente sem áudio.')
         else:
             self.status.set(f'MP4 recuperado: {arquivo}. Fontes preservadas.')
             self.ao_recuperar(arquivo)

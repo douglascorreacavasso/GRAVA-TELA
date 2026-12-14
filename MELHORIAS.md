@@ -44,3 +44,9 @@ Não foi executada a bateria completa de estresse original. Captura de tela real
 - Abertura de arquivos no Linux/macOS por argumentos diretos, sem shell.
 - Compilação OK; 23 testes unitários aprovados (3 novos). Integração da interface Tk em display virtual, OpenCV e FFmpeg reais: sessão de 12 frames, última parte simulada como parcial, 10 frames recuperados e fonte preservada; atualização do último arquivo e bloqueio de REC confirmados. Diálogos de confirmação/destino simulados.
 - Sem recuperação automática de áudio, teste físico Windows ou mudança nos modos remoto/múltiplo.
+
+## Rodada 6 — recuperação opcional de vídeo e áudio
+- Central visual e CLI permitem incluir um WAV existente; opção desmarcada por padrão. FFmpeg integra AAC sem recodificar vídeo, preenchendo áudio curto com silêncio e limitando áudio longo à duração recuperada.
+- WAV inválido/ausente não gera saída e não modifica originais; o usuário pode repetir sem áudio. Mantém proteção contra sobrescrita.
+- Compilação OK; 27 testes aprovados, incluindo 4 novos com OpenCV, FFmpeg e ffprobe reais: 20 frames em 2 segundos preservados com WAV de 0,3 s e 5 s; WAV inválido e ausente recusados.
+- Não foi validada a interface visual nesta rodada nem a captura física Windows. Áudio armazenado em RAM no motor existente ainda pode ser perdido em travamento; não há ajuste de deriva nem compensação de latência de hardware. A opção recupera somente um WAV já existente.

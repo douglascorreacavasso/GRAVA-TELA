@@ -38,3 +38,6 @@ Use o Python do ambiente instalado pelo inicializador. O utilitário recupera so
 
 ## Central de recuperação (V5)
 Na barra superior, clique em **Recuperar** com a gravação parada. A central lista sessões locais, partes fechadas e parciais, tamanho e WAV associado. Escolha uma sessão e um novo MP4. Feche outras instâncias antes de recuperar. O vídeo recuperado aparece como último arquivo; o áudio permanece separado. Os arquivos de origem não são apagados.
+
+## Recuperação com áudio (V6)
+Na central **Recuperar**, marque **Incluir WAV** se houver um arquivo associado. O MP4 usa AAC, completa áudio curto com silêncio e corta áudio longo ao fim do vídeo. Se o WAV falhar, desmarque e recupere só o vídeo. Também disponível via `python recuperar.py PASTA SAIDA.mp4 --audio ARQUIVO.wav`. A opção inicia desmarcada para evitar inclusão involuntária. A sincronização assume início comum; confira o resultado. O áudio original só é gravado em WAV no encerramento normal pelo motor atual: uma queda abrupta pode deixar apenas vídeo recuperável.

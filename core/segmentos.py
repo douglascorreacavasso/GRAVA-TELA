@@ -77,8 +77,8 @@ def partes_concluidas(pasta):
                   and p.is_file() and not p.is_symlink())
 
 
-def juntar(pasta, destino):
-    """Concatena sem alterar partes; recusa destino existente e falhas de leitura."""
+def juntar(pasta, destino, audio=None):
+    """Concatena partes e opcionalmente integra WAV, sem alterar as fontes."""
     pasta, destino = Path(pasta).resolve(), Path(destino).absolute()
     partes = partes_concluidas(pasta)
     if not partes:
@@ -89,6 +89,10 @@ def juntar(pasta, destino):
         raise ValueError('Destino deve terminar em .mp4')
     if not shutil.which('ffmpeg'):
         raise RuntimeError('FFmpeg indisponivel; segmentos preservados.')
+    if audio is not None:
+        audio = Path(audio).absolute()
+        if not audio.is_file() or audio.is_symlink() or not audio.stat().st_size:
+            raise ValueError("WAV indisponivel ou vazio; tente recuperar somente video.")
     destino.parent.mkdir(parents=True, exist_ok=True)
     lista = temporario = None
     reservado = False
@@ -103,10 +107,15 @@ def juntar(pasta, destino):
         kwargs = {'check': True, 'capture_output': True}
         if sys.platform.startswith('win'):
             kwargs['creationflags'] = subprocess.CREATE_NO_WINDOW
-        subprocess.run(['ffmpeg', '-nostdin', '-v', 'error', '-xerror', '-y',
-                        '-f', 'concat', '-safe', '1', '-i', str(lista),
-                        '-map', '0:v:0', '-c', 'copy', '-movflags', '+faststart',
-                        str(temporario)], **kwargs)
+        cmd = ['ffmpeg', '-nostdin', '-v', 'error', '-xerror', '-y',
+               '-f', 'concat', '-safe', '1', '-i', str(lista)]
+        if audio is not None:
+            cmd += ['-i', str(audio), '-map', '0:v:0', '-map', '1:a:0',
+                    '-c:v', 'copy', '-c:a', 'aac', '-af', 'apad', '-shortest']
+        else:
+            cmd += ['-map', '0:v:0', '-c', 'copy']
+        cmd += ['-movflags', '+faststart', str(temporario)]
+        subprocess.run(cmd, **kwargs)
         if temporario.stat().st_size == 0:
             raise OSError('Concatenacao vazia.')
         with destino.open('xb'):
