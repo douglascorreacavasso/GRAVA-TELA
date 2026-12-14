@@ -8,6 +8,7 @@ class DesempenhoTests(unittest.TestCase):
     def setUp(self):
         self.m = MonitorDesempenho()
         self.m.processo = None
+        self.m.gpu = SimpleNamespace(amostrar=lambda: ())
         self.g = SimpleNamespace(gravando=True, pausado=False, frames_entregues=0, fps_captura=30)
 
     def test_taxa_real_e_cpu(self):

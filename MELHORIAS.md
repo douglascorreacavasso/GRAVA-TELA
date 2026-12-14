@@ -67,3 +67,8 @@ Não foi executada a bateria completa de estresse original. Captura de tela real
 - Amostragem a cada segundo; métricas indisponíveis são representadas por `--`. FPS fica indisponível durante pausa e na primeira amostra de uma sessão. psutil é usado para RAM, com funcionamento degradado quando ausente.
 - Compilação OK; 42 testes unitários aprovados (4 novos). Interface Tk em display virtual testada com contador simulado de 20 frames em 1 s, alvo 30, CPU/RAM/disco coletados no ambiente real.
 - Não mede GPU, subprocessos FFmpeg nem FPS remoto/múltiplo; não verifica persistência física dos frames ou corrige deriva de áudio. Sem teste físico Windows ou benchmark de gravação longa. Ambientes virtuais antigos podem exigir instalação manual de psutil.
+
+## Rodada 10 — GPU e diagnóstico de duração
+- Telemetria NVIDIA por `nvidia-smi`, com VRAM, uso global, suporte a múltiplas placas, consulta assíncrona, timeout e intervalo de repetição; falhas não travam a interface e limpam a métrica.
+- Desvio estimado entre tempo ativo e duração nominal dos frames entregues; não é medição de sincronia A/V. Sem FPS válido ou durante pausa, mostra indisponível.
+- Compilação OK; 48 testes unitários executados e aprovados (6 novos). Consultas NVIDIA simuladas; sem GPU NVIDIA acessível no ambiente. Não houve validação visual, captura física Windows, medição AMD/Intel nem correção automática de deriva.

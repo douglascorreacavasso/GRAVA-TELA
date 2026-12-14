@@ -56,3 +56,6 @@ Na central **Recuperar**, a coluna Áudio indica WAV, PCM ou Não. Marque **Incl
 
 ## Monitor de desempenho (V9)
 A tela principal mostra CPU do processo Python (100% equivale a um núcleo lógico), RAM residente via psutil, espaço livre do volume temporário e FPS de frames entregues ao escritor local, comparado ao FPS configurado. O contador inclui frames repetidos e não confirma a escrita física de cada frame. Não mede FFmpeg externo, GPU, FPS remoto ou multi. A amostragem é de aproximadamente um segundo; na pausa não apresenta FPS. Se RAM aparecer como `--`, instale `psutil` no ambiente virtual (`python -m pip install psutil`). O monitor é diagnóstico, não corrige sincronização.
+
+## GPU e diagnóstico de duração (V10)
+O painel consulta `nvidia-smi` quando disponível, em uma thread de trabalho, e mostra uso global da GPU NVIDIA e VRAM (até duas placas, com contagem das demais). Sem ferramenta ou driver compatível, mostra `--`. A consulta tem timeout de 3 s e intervalo de 3 s após sucesso ou 30 s após falha. O desvio estimado compara o tempo ativo da sessão com frames entregues divididos pelo FPS configurado; positivo indica vídeo potencialmente mais curto. Não mede sincronização do áudio nem corrige automaticamente o vídeo.
