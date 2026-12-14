@@ -35,3 +35,6 @@ python recuperar.py "_temp/video_DATA_segmentos" "gravacoes/recuperado.mp4"
 ```
 
 Use o Python do ambiente instalado pelo inicializador. O utilitário recupera somente partes fechadas; não apaga as originais nem sobrescreve o destino. O áudio WAV, se existir, permanece separado. A última parte aberta pode ser perdida. Sem FFmpeg, a gravação funciona sem esta proteção. Para desativar, defina `segmento_segundos` como 0 no `config.json` com o programa fechado.
+
+## Central de recuperação (V5)
+Na barra superior, clique em **Recuperar** com a gravação parada. A central lista sessões locais, partes fechadas e parciais, tamanho e WAV associado. Escolha uma sessão e um novo MP4. Feche outras instâncias antes de recuperar. O vídeo recuperado aparece como último arquivo; o áudio permanece separado. Os arquivos de origem não são apagados.

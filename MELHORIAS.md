@@ -36,3 +36,11 @@ Não foi executada a bateria completa de estresse original. Captura de tela real
 - Corrige acúmulo de webcam sobre frames repetidos de janela e rejeita dimensões inválidas.
 - Compilação e 20 testes unitários aprovados (6 novos). OpenCV/FFmpeg reais: 12 frames em três partes; recuperação simulada de interrupção, ignorando parte aberta, obteve 10 frames; finalização normal recuperou 12. Colisão de destino, falha de junção e ausência de FFmpeg também testadas.
 - Sem teste físico de captura Windows, queda de energia real, sincronização de áudio de gravação interrompida ou modos remoto e múltiplo segmentados.
+
+## Rodada 5 — central visual de recuperação
+- Botão Recuperar na barra superior; inventário de sessões locais com contagem de partes fechadas/parciais, tamanho e WAV associado.
+- Recuperação em thread de trabalho com retorno à interface por fila, sem bloquear a janela; destino novo, fontes preservadas e resultado disponível como último arquivo.
+- Bloqueia nova gravação e saída durante recuperação na própria instância. Pede confirmação de que outras instâncias estão paradas; não detecta automaticamente processos externos.
+- Abertura de arquivos no Linux/macOS por argumentos diretos, sem shell.
+- Compilação OK; 23 testes unitários aprovados (3 novos). Integração da interface Tk em display virtual, OpenCV e FFmpeg reais: sessão de 12 frames, última parte simulada como parcial, 10 frames recuperados e fonte preservada; atualização do último arquivo e bloqueio de REC confirmados. Diálogos de confirmação/destino simulados.
+- Sem recuperação automática de áudio, teste físico Windows ou mudança nos modos remoto/múltiplo.

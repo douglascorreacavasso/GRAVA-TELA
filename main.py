@@ -6,6 +6,7 @@ Interface principal redesenhada. Funciona em Windows e Linux.
 import os
 import sys
 import threading
+import subprocess
 import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog, scrolledtext, filedialog
 
@@ -14,6 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 EH_WINDOWS = sys.platform.startswith("win")
 
 from core import config
+from core.recuperacao import CentralRecuperacao
 from core.gravador import Gravador, tem_ffmpeg
 from core.seletor_regiao import selecionar_regiao
 from core.atalhos import GerenciadorAtalhos
@@ -89,6 +91,7 @@ class App(tk.Tk):
         self._finalizando = False
         self._ultimo_arquivo = None
         self._ultimo_relatorio = None
+        self._central_recuperacao = None
 
         self._montar_estilo()
         self._montar_ui()
@@ -124,6 +127,7 @@ class App(tk.Tk):
         # botoes do topo (direita)
         for txt, cmd in [("Legendas", self._abrir_legendas),
                          ("Converter", self._abrir_converter),
+                         ("Recuperar", self._abrir_recuperacao),
                          ("Config", self._abrir_config),
                          ("Lupa", self._abrir_lupa)]:
             b = tk.Button(topo, text=txt, command=cmd,
@@ -514,6 +518,9 @@ class App(tk.Tk):
             self._iniciar()
 
     def _iniciar(self, disparo_rapido=False):
+        if self._central_recuperacao and self._central_recuperacao.winfo_exists():
+            self._central_recuperacao.lift()
+            return
         if self._finalizando or self.gravando:
             return
         try:
@@ -593,6 +600,8 @@ class App(tk.Tk):
             self._erro_fatal("Nao consegui iniciar a gravacao multi", e)
 
     def _disparo_rapido(self):
+        if self._central_recuperacao and self._central_recuperacao.winfo_exists():
+            return
         if self.gravando:
             self._status("Ja esta gravando. Volte e clique STOP.")
             return
@@ -736,9 +745,9 @@ class App(tk.Tk):
             if EH_WINDOWS:
                 os.startfile(caminho)
             elif sys.platform == "darwin":
-                os.system(f'open "{caminho}"')
+                subprocess.Popen(["open", caminho])
             else:
-                os.system(f'xdg-open "{caminho}"')
+                subprocess.Popen(["xdg-open", caminho])
         except Exception:
             messagebox.showinfo("Caminho", caminho)
 
@@ -788,6 +797,23 @@ class App(tk.Tk):
         with open(caminho, "r", encoding="utf-8") as f:
             area.insert("1.0", f.read())
         area.config(state="disabled")
+
+    def _abrir_recuperacao(self):
+        if self.gravando or self._finalizando or (self.gravador and self.gravador._thread_video is not None):
+            messagebox.showwarning("Recuperação", "Finalize a gravação antes de recuperar.")
+            return
+        if self._central_recuperacao and self._central_recuperacao.winfo_exists():
+            self._central_recuperacao.lift()
+            return
+        self._central_recuperacao = CentralRecuperacao(
+            self, config.PASTA_TEMP, config.PASTA_SAIDA, self._arquivo_recuperado)
+
+    def _arquivo_recuperado(self, arquivo):
+        self._ultimo_arquivo = arquivo
+        self._ultimo_relatorio = None
+        self.btn_rel.config(state="disabled")
+        self._atualizar_ultimo_arquivo()
+        self._status("Vídeo recuperado.")
 
     def _abrir_config(self):
         JanelaConfig(self, self.cfg)
@@ -886,6 +912,9 @@ class App(tk.Tk):
         self.after(500, self._tick_timer)
 
     def _sair(self):
+        if self._central_recuperacao and self._central_recuperacao.winfo_exists():
+            self._central_recuperacao.fechar()
+            return
         if self._finalizando:
             self._status("Finalizacao em andamento; nao feche o programa.")
             return
