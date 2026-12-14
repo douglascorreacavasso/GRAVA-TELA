@@ -41,3 +41,12 @@ Na barra superior, clique em **Recuperar** com a gravação parada. A central li
 
 ## Recuperação com áudio (V6)
 Na central **Recuperar**, marque **Incluir WAV** se houver um arquivo associado. O MP4 usa AAC, completa áudio curto com silêncio e corta áudio longo ao fim do vídeo. Se o WAV falhar, desmarque e recupere só o vídeo. Também disponível via `python recuperar.py PASTA SAIDA.mp4 --audio ARQUIVO.wav`. A opção inicia desmarcada para evitar inclusão involuntária. A sincronização assume início comum; confira o resultado. O áudio original só é gravado em WAV no encerramento normal pelo motor atual: uma queda abrupta pode deixar apenas vídeo recuperável.
+
+## Áudio contínuo em disco (V7)
+Microfone, sistema e modo ambos escrevem PCM estéreo float32 a 48 kHz em arquivos `.f32` na pasta temporária, sem acumular toda a sessão em RAM. A finalização produz WAV com mixagem em blocos e normalização de pico; uma fonte mais curta é completada com silêncio. Após interrupção e com todas as instâncias fechadas, use o Python do ambiente instalado:
+
+```sh
+python -m core.audio_disco "_temp/audio_DATA.wav" "gravacoes/audio_recuperado.wav"
+```
+
+A base é o nome do WAV que seria gerado, mesmo se não existir; a ferramenta encontra `.mic.f32` e `.sis.f32` correspondentes. Depois use o WAV recuperado com `recuperar.py --audio`. A recuperação não altera fontes. Consumo PCM: cerca de 1,38 GB/h por fonte, além do WAV final. O modo de áudio por processo WASAPI ainda usa o motor anterior. Não há compensação de latência ou deriva de hardware.

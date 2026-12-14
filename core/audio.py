@@ -51,6 +51,8 @@ try:
 except (ImportError, OSError):
     sf = None
 
+from .audio_disco import AudioDisco
+
 TAXA = 48000
 CANAIS = 2
 BLOCO = 1024
@@ -101,8 +103,7 @@ class CapturaAudio:
         self.rodando = False
         self.pausado = False
         self._threads = []
-        self._buf_mic = []
-        self._buf_sis = []
+        self._disco = AudioDisco(arquivo)
         self._lock = threading.Lock()
         self.nivel_mic = 0.0
         self.nivel_sistema = 0.0
@@ -159,6 +160,9 @@ class CapturaAudio:
         self.rodando = False
         for t in self._threads:
             t.join(timeout=4)
+        if any(t.is_alive() for t in self._threads):
+            self._log("Audio ainda encerrando; fontes PCM preservadas.")
+            return None
         self._threads = []
         return self._salvar()
 
@@ -202,12 +206,12 @@ class CapturaAudio:
                 self._log(f"Som do sistema: {alto.name}")
                 while self.rodando:
                     dados = rec.record(numframes=BLOCO)
-                    if self.pausado:
+                    if not self.rodando or self.pausado:
                         continue
                     dados = dados * self.ganho_sistema
                     self.nivel_sistema = float(np.abs(dados).max())
                     with self._lock:
-                        self._buf_sis.append(dados.astype(np.float32))
+                        self._disco.escrever("sis", dados)
         except Exception as e:
             self._log(f"Falha no som do sistema: {e}")
 
@@ -223,36 +227,19 @@ class CapturaAudio:
                 self._log(f"Microfone: {fonte.name}")
                 while self.rodando:
                     dados = rec.record(numframes=BLOCO)
-                    if self.pausado:
+                    if not self.rodando or self.pausado:
                         continue
                     dados = dados * self.ganho_mic
                     self.nivel_mic = float(np.abs(dados).max())
                     with self._lock:
-                        self._buf_mic.append(dados.astype(np.float32))
+                        self._disco.escrever("mic", dados)
         except Exception as e:
             self._log(f"Falha no microfone: {e}")
 
     def _salvar(self):
-        if sf is None or np is None:
-            self._log("soundfile ou numpy ausente -> nao salvei audio.")
-            return None
-        with self._lock:
-            mic = np.concatenate(self._buf_mic, axis=0) if self._buf_mic else None
-            sis = np.concatenate(self._buf_sis, axis=0) if self._buf_sis else None
-        if mic is None and sis is None:
-            return None
-        if mic is not None and sis is not None:
-            n = min(len(mic), len(sis))
-            mix = mic[:n] + sis[:n]
-        else:
-            mix = mic if mic is not None else sis
-        pico = float(np.abs(mix).max()) if len(mix) else 0.0
-        if pico > 1.0:
-            mix = mix / pico * 0.97
-            self._log(f"Audio normalizado (pico era {pico:.2f}).")
         try:
-            sf.write(self.arquivo, mix, TAXA)
-            return self.arquivo
+            with self._lock:
+                return self._disco.salvar()
         except Exception as e:
-            self._log(f"Erro salvando audio: {e}")
+            self._log(f"Erro salvando audio: {e}. Fontes PCM preservadas.")
             return None
