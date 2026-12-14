@@ -28,3 +28,11 @@ Não foi executada a bateria completa de estresse original. Captura de tela real
 - Copia o frame antes de aplicar mouse/webcam para evitar acumular sobreposições em frames repetidos.
 - Verificação: compilação e 14 testes unitários aprovados (6 novos, com disco e falhas simulados). Não houve captura física, teste visual de interface ou teste com disco realmente cheio.
 - A reserva não garante espaço suficiente para recodificar vídeos longos nem recupera MP4 interrompido por queda de energia. Modos remoto e múltiplo não receberam este monitor nesta rodada.
+
+## Rodada 4 — proteção por segmentos e recuperação manual
+- Captura local de tela, região e janela usa segmentos MP4 independentes de 30 segundos de vídeo por padrão, quando FFmpeg está instalado. Configuração `segmento_segundos` (0 desativa); sem FFmpeg mantém o escritor anterior e avisa.
+- Partes abertas usam extensão `.partial.mp4`; apenas após fechar o escritor são renomeadas para `.mp4` completo. Ao parar normalmente, junta as partes sem recodificar, seguindo depois o fluxo existente de áudio e codecs. Se falhar, preserva os segmentos. Encerramento anormal mantém as partes mesmo quando a junção funciona.
+- Recuperação manual após fechar o programa: `python recuperar.py "_temp/video_DATA_segmentos" "gravacoes/recuperado.mp4"`. Recupera vídeo das partes fechadas, sem sobrescrever o destino ou apagar fontes; WAV separado, se existente. A parte aberta pode ser perdida; não há garantia contra falha física de disco ou queda de energia. Não recupere sessão em andamento.
+- Corrige acúmulo de webcam sobre frames repetidos de janela e rejeita dimensões inválidas.
+- Compilação e 20 testes unitários aprovados (6 novos). OpenCV/FFmpeg reais: 12 frames em três partes; recuperação simulada de interrupção, ignorando parte aberta, obteve 10 frames; finalização normal recuperou 12. Colisão de destino, falha de junção e ausência de FFmpeg também testadas.
+- Sem teste físico de captura Windows, queda de energia real, sincronização de áudio de gravação interrompida ou modos remoto e múltiplo segmentados.

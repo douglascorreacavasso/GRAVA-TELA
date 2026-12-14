@@ -39,6 +39,7 @@ from .destaque_mouse import DestaqueMouse
 from .validacao import ValidadorGravacao
 from .captura_tela import CapturaTela
 from .espaco import ReservaDisco
+from .segmentos import EscritorSegmentado, juntar
 
 if EH_WINDOWS:
     from .janelas import CapturaJanela
@@ -80,6 +81,7 @@ class Gravador:
         self._pausa_inicio = 0.0
         self.motivo_encerramento = None
         self._reserva = None
+        self._pasta_segmentos = None
 
     def _log(self, msg):
         print("[gravador]", msg)
@@ -156,6 +158,7 @@ class Gravador:
 
         ts = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
         self._arq_video = os.path.join(self.pasta_temp, f"video_{ts}.mp4")
+        self._pasta_segmentos = None
         self._arq_audio = os.path.join(self.pasta_temp, f"audio_{ts}.wav")
         self.arquivo_final = os.path.join(self.pasta_saida, f"GRAVACAO_{ts}.mp4")
 
@@ -241,6 +244,32 @@ class Gravador:
             self._log(f"Pronto: {final}" if final else "Nenhum video valido produzido.")
         return final
 
+    def _abrir_writer(self, fps, largura, altura):
+        tamanho = (largura, altura)
+
+        def fabrica(caminho, codec, taxa, dimensoes):
+            return cv2.VideoWriter(caminho, cv2.VideoWriter_fourcc(*codec),
+                                   taxa, dimensoes)
+
+        segundos = max(0, min(3600, int(self.cfg.get("segmento_segundos", 30))))
+        if segundos and tem_ffmpeg():
+            self._pasta_segmentos = os.path.splitext(self._arq_video)[0] + "_segmentos"
+            out = EscritorSegmentado(self._pasta_segmentos, fabrica, fps,
+                                     tamanho, segundos)
+            if out.isOpened():
+                self._log(f"Protecao por segmentos de {segundos}s de video ativa.")
+                return out
+            out.release()
+            return None
+        if segundos:
+            self._log("FFmpeg ausente: gravacao sem protecao por segmentos.")
+        for codec in ("mp4v", "XVID", "MJPG"):
+            out = fabrica(self._arq_video, codec, fps, tamanho)
+            if out.isOpened():
+                return out
+            out.release()
+        return None
+
     # ---------- captura de TELA / REGIAO ----------
     def _regiao_ou_monitor(self, sct):
         if self.cfg.get("alvo") == "regiao" and self.cfg.get("regiao"):
@@ -279,23 +308,14 @@ class Gravador:
         largura = w0 - (w0 % 2)
         altura = h0 - (h0 % 2)
 
-        # Tenta abrir o VideoWriter com diferentes codecs
-        out = None
-        for codec_tentativa in ["mp4v", "XVID", "MJPG"]:
-            out = cv2.VideoWriter(self._arq_video,
-                                  cv2.VideoWriter_fourcc(*codec_tentativa),
-                                  fps, (largura, altura))
-            if out.isOpened():
-                if codec_tentativa != "mp4v":
-                    self._log(f"Usando codec alternativo: {codec_tentativa}")
-                break
-            out.release()
-            out = None
-
-        if out is None:
-            self._log("ERRO: nenhum codec conseguiu abrir o VideoWriter.")
-            self.gravando = False
+        try:
+            out = self._abrir_writer(fps, largura, altura)
+        except Exception:
             cap.fechar()
+            raise
+        if out is None:
+            cap.fechar()
+            self._interromper("ERRO: nenhum codec conseguiu abrir o VideoWriter.")
             return
 
         self._log("Gravando...")
@@ -367,8 +387,10 @@ class Gravador:
                 else:
                     prox = time.monotonic()
         finally:
-            out.release()
-            cap.fechar()
+            try:
+                out.release()
+            finally:
+                cap.fechar()
 
     # ---------- captura de JANELA especifica ----------
     def _loop_janela(self):
@@ -392,18 +414,12 @@ class Gravador:
         largura -= largura % 2
         altura -= altura % 2
 
-        out = None
-        for codec_tentativa in ["mp4v", "XVID", "MJPG"]:
-            out = cv2.VideoWriter(self._arq_video,
-                                  cv2.VideoWriter_fourcc(*codec_tentativa),
-                                  fps, (largura, altura))
-            if out.isOpened():
-                break
-            out.release()
-            out = None
+        if min(largura, altura) < 2:
+            self._interromper("ERRO: tamanho de janela invalido.")
+            return
+        out = self._abrir_writer(fps, largura, altura)
         if out is None:
-            self._log("ERRO: nenhum codec abriu o VideoWriter.")
-            self.gravando = False
+            self._interromper("ERRO: nenhum codec abriu o VideoWriter.")
             return
 
         self._log("Gravando...")
@@ -431,7 +447,7 @@ class Gravador:
                         pass
 
                 if self.cfg.get("webcam_ativa"):
-                    frame = self._compor_webcam(frame)
+                    frame = self._compor_webcam(frame.copy())
 
                 try:
                     out.write(frame)
@@ -518,6 +534,14 @@ class Gravador:
     def _finalizar(self):
         from . import codec
 
+        if self._pasta_segmentos:
+            try:
+                juntar(self._pasta_segmentos, self._arq_video)
+            except Exception as e:
+                self._log(f"Falha ao juntar segmentos ({e}). Recuperacao: {self._pasta_segmentos}")
+                self.arquivo_final = None
+                return None
+
         # verifica se o video cru existe
         if not self._arq_video or not os.path.exists(self._arq_video):
             self._log("AVISO: arquivo de video temporario nao encontrado.")
@@ -565,6 +589,17 @@ class Gravador:
             except OSError as e:
                 self._log(f"Audio preservado em {audio}: {e}")
         self._limpar_temp()
+        if (self._pasta_segmentos and self.arquivo_final
+                and os.path.isfile(self.arquivo_final)
+                and os.path.getsize(self.arquivo_final) > 0):
+            # Se o encerramento foi anormal, preserve inclusive a parte incompleta.
+            if not self.motivo_encerramento:
+                try:
+                    shutil.rmtree(self._pasta_segmentos)
+                except OSError as e:
+                    self._log(f"Segmentos preservados: {e}")
+            else:
+                self._log(f"Segmentos preservados: {self._pasta_segmentos}")
         return self.arquivo_final
 
     def _limpar_temp(self):

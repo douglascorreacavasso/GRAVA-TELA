@@ -32,6 +32,7 @@ for _pasta in (PASTA_SAIDA, PASTA_TEMP):
 
 PADRAO = {
     "fps": 20,
+    "segmento_segundos": 30,  # 0 desativa a gravacao segmentada
     "reserva_disco_mib": 512,  # minimo livre para captura local
     "qualidade": 80,
     "monitor": 1,

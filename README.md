@@ -26,3 +26,12 @@ flowchart TD
 ```
 
 Perfis de navegador, configurações pessoais, gravações, temporários e dependências instaladas são locais e não devem ser publicados.
+
+## Recuperar uma gravação interrompida (V4)
+Com FFmpeg instalado, a captura local guarda partes independentes em `_temp/video_..._segmentos` (30 segundos de vídeo por parte). Após fechar o programa, execute:
+
+```sh
+python recuperar.py "_temp/video_DATA_segmentos" "gravacoes/recuperado.mp4"
+```
+
+Use o Python do ambiente instalado pelo inicializador. O utilitário recupera somente partes fechadas; não apaga as originais nem sobrescreve o destino. O áudio WAV, se existir, permanece separado. A última parte aberta pode ser perdida. Sem FFmpeg, a gravação funciona sem esta proteção. Para desativar, defina `segmento_segundos` como 0 no `config.json` com o programa fechado.
