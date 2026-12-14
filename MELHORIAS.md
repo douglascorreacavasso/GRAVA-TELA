@@ -61,3 +61,9 @@ Não foi executada a bateria completa de estresse original. Captura de tela real
 - O worker converte PCM em WAV temporário no volume de destino e integra AAC ao vídeo, sem alterar fontes; limpa o temporário em sucesso ou falha. Mantém recuperação sem áudio e recusa destino existente.
 - Compilação OK; 38 testes unitários aprovados (5 novos). OpenCV/FFmpeg/ffprobe reais: recuperação de 20 frames em 2 s com PCM de 0,1 s, faixa AAC de 2 s e fontes intactas. Teste Tk em display virtual: seleção, desmarcação ao trocar sessão, recuperação e callback confirmados; diálogos simulados.
 - Sem captura física Windows, ajuste de deriva/latência, recuperação de sessão ativa ou PCM de áudio por processo WASAPI. A conversão requer espaço adicional no volume de destino. Não há detecção automática de outras instâncias.
+
+## Rodada 9 — telemetria de desempenho local
+- Contador de frames entregues ao VideoWriter nos modos tela, região e janela, reiniciado em cada sessão; painel mostra FPS medido versus alvo, CPU do processo, RAM residente e espaço livre no volume temporário.
+- Amostragem a cada segundo; métricas indisponíveis são representadas por `--`. FPS fica indisponível durante pausa e na primeira amostra de uma sessão. psutil é usado para RAM, com funcionamento degradado quando ausente.
+- Compilação OK; 42 testes unitários aprovados (4 novos). Interface Tk em display virtual testada com contador simulado de 20 frames em 1 s, alvo 30, CPU/RAM/disco coletados no ambiente real.
+- Não mede GPU, subprocessos FFmpeg nem FPS remoto/múltiplo; não verifica persistência física dos frames ou corrige deriva de áudio. Sem teste físico Windows ou benchmark de gravação longa. Ambientes virtuais antigos podem exigir instalação manual de psutil.

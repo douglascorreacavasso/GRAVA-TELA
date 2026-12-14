@@ -6,6 +6,7 @@ pillow>=10.0.0
 soundcard>=0.4.3
 soundfile>=0.12.1
 keyboard>=0.13.5
+psutil>=5.9
 
 # === Opcionais (legendas / traducao / transcricao) ===
 # Descomente conforme o que quiser usar:

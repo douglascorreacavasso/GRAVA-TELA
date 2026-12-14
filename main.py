@@ -16,6 +16,7 @@ EH_WINDOWS = sys.platform.startswith("win")
 
 from core import config
 from core.recuperacao import CentralRecuperacao
+from core.desempenho import MonitorDesempenho, texto as texto_desempenho
 from core.gravador import Gravador, tem_ffmpeg
 from core.seletor_regiao import selecionar_regiao
 from core.atalhos import GerenciadorAtalhos
@@ -92,12 +93,14 @@ class App(tk.Tk):
         self._ultimo_arquivo = None
         self._ultimo_relatorio = None
         self._central_recuperacao = None
+        self._monitor = MonitorDesempenho()
 
         self._montar_estilo()
         self._montar_ui()
         self.atalhos = GerenciadorAtalhos()
         self._registrar_atalhos()
         self._tick_timer()
+        self._tick_desempenho()
         self.protocol("WM_DELETE_WINDOW", self._sair)
 
     def _montar_estilo(self):
@@ -192,6 +195,9 @@ class App(tk.Tk):
         self.lbl_saude = tk.Label(meio, text="", fg=ACENTO, bg=BG,
                                   font=_fonte(10, True))
         self.lbl_saude.pack(pady=(4, 0))
+        self.lbl_desempenho = tk.Label(meio, text="", fg=TXT2, bg=BG,
+                                        font=_fonte(9), justify="center")
+        self.lbl_desempenho.pack(pady=(6, 0))
 
         # Botoes de acao
         acoes = tk.Frame(meio, bg=BG)
@@ -893,6 +899,14 @@ class App(tk.Tk):
                 "O programa continua aberto.")
         except Exception:
             pass
+
+    def _tick_desempenho(self):
+        try:
+            g = self.gravador if self.gravando and not self._finalizando else None
+            m = self._monitor.amostrar(config.PASTA_TEMP, g)
+            self.lbl_desempenho.config(text=texto_desempenho(m))
+        finally:
+            self.after(1000, self._tick_desempenho)
 
     def _tick_timer(self):
         try:

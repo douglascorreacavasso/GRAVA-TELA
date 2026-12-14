@@ -53,3 +53,6 @@ A base é o nome do WAV que seria gerado, mesmo se não existir; a ferramenta en
 
 ## Recuperação visual de PCM (V8)
 Na central **Recuperar**, a coluna Áudio indica WAV, PCM ou Não. Marque **Incluir áudio** para combinar o vídeo recuperável com a faixa existente. Se não houver WAV, o PCM é convertido automaticamente em WAV temporário, integrado ao MP4 e o temporário é removido. O WAV existente tem prioridade. A seleção de outra sessão desmarca a opção. As fontes originais são preservadas. Feche outras instâncias antes de recuperar; a conversão precisa de espaço adicional no destino. A sincronização continua assumindo início comum.
+
+## Monitor de desempenho (V9)
+A tela principal mostra CPU do processo Python (100% equivale a um núcleo lógico), RAM residente via psutil, espaço livre do volume temporário e FPS de frames entregues ao escritor local, comparado ao FPS configurado. O contador inclui frames repetidos e não confirma a escrita física de cada frame. Não mede FFmpeg externo, GPU, FPS remoto ou multi. A amostragem é de aproximadamente um segundo; na pausa não apresenta FPS. Se RAM aparecer como `--`, instale `psutil` no ambiente virtual (`python -m pip install psutil`). O monitor é diagnóstico, não corrige sincronização.

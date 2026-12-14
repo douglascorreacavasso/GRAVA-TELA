@@ -82,6 +82,8 @@ class Gravador:
         self.motivo_encerramento = None
         self._reserva = None
         self._pasta_segmentos = None
+        self.frames_entregues = 0
+        self.fps_captura = None
 
     def _log(self, msg):
         print("[gravador]", msg)
@@ -159,6 +161,8 @@ class Gravador:
         ts = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
         self._arq_video = os.path.join(self.pasta_temp, f"video_{ts}.mp4")
         self._pasta_segmentos = None
+        self.frames_entregues = 0
+        self.fps_captura = None
         self._arq_audio = os.path.join(self.pasta_temp, f"audio_{ts}.wav")
         self.arquivo_final = os.path.join(self.pasta_saida, f"GRAVACAO_{ts}.mp4")
 
@@ -284,6 +288,7 @@ class Gravador:
 
     def _loop_tela(self):
         fps = max(1, int(self.cfg.get("fps", 20)))
+        self.fps_captura = fps
         intervalo = 1.0 / fps
         mostrar_mouse = self.cfg.get("mouse", {}).get("ativo", True)
 
@@ -376,6 +381,7 @@ class Gravador:
 
                 try:
                     out.write(frame)
+                    self.frames_entregues += 1
                 except Exception as e:
                     self._interromper(f"Erro ao gravar frame: {e}")
                     break
@@ -395,6 +401,7 @@ class Gravador:
     # ---------- captura de JANELA especifica ----------
     def _loop_janela(self):
         fps = max(1, int(self.cfg.get("fps", 20)))
+        self.fps_captura = fps
         intervalo = 1.0 / fps
         hwnd = self.cfg.get("janela_hwnd")
         cap = CapturaJanela(hwnd)
@@ -451,6 +458,7 @@ class Gravador:
 
                 try:
                     out.write(frame)
+                    self.frames_entregues += 1
                 except Exception as e:
                     self._interromper(f"Erro ao gravar frame de janela: {e}")
                     break
