@@ -72,3 +72,9 @@ Não foi executada a bateria completa de estresse original. Captura de tela real
 - Telemetria NVIDIA por `nvidia-smi`, com VRAM, uso global, suporte a múltiplas placas, consulta assíncrona, timeout e intervalo de repetição; falhas não travam a interface e limpam a métrica.
 - Desvio estimado entre tempo ativo e duração nominal dos frames entregues; não é medição de sincronia A/V. Sem FPS válido ou durante pausa, mostra indisponível.
 - Compilação OK; 48 testes unitários executados e aprovados (6 novos). Consultas NVIDIA simuladas; sem GPU NVIDIA acessível no ambiente. Não houve validação visual, captura física Windows, medição AMD/Intel nem correção automática de deriva.
+
+## Rodada 11 — compensação de cadência local
+- Motor CFR usa tempo ativo monotônico, desconsiderando pausas; repete a imagem anterior para preencher slots atrasados e ignora entregas adiantadas. Limite de compensação: 2 segundos ou 120 frames por entrega, o menor valor. Atraso maior interrompe a captura para finalização; não cria um lote ilimitado. Contadores incluem apenas chamadas de escrita concluídas sem exceção, não confirmação física do arquivo.
+- Painel apresenta frames repetidos especificamente para compensação. Atualiza dados de pausa antes da notificação e revalida o estado após a captura, antes de escrever.
+- Compilação OK; 54 testes unitários aprovados (6 novos). OpenCV real: 10 imagens em uma linha do tempo sintética de 2 s a 10 FPS produziram 20 frames e duração de 2 s; 10 frames compensados. Testados atraso excessivo, entregas antecipadas, atraso inicial e falha de escrita.
+- Não houve teste físico Windows, teste visual desta rodada, medição de latência/deriva A/V ou captura remota/múltipla com esta cadência. Imagens repetidas não recuperam movimento perdido e uma sessão muito lenta pode ser interrompida. A duração final pode diferir nos limites de início/fim e na finalização.

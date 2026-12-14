@@ -40,6 +40,7 @@ from .validacao import ValidadorGravacao
 from .captura_tela import CapturaTela
 from .espaco import ReservaDisco
 from .segmentos import EscritorSegmentado, juntar
+from .cadencia import CadenciaCFR
 
 if EH_WINDOWS:
     from .janelas import CapturaJanela
@@ -83,6 +84,7 @@ class Gravador:
         self._reserva = None
         self._pasta_segmentos = None
         self.frames_entregues = 0
+        self.frames_compensados = 0
         self.fps_captura = None
 
     def _log(self, msg):
@@ -162,6 +164,7 @@ class Gravador:
         self._arq_video = os.path.join(self.pasta_temp, f"video_{ts}.mp4")
         self._pasta_segmentos = None
         self.frames_entregues = 0
+        self.frames_compensados = 0
         self.fps_captura = None
         self._arq_audio = os.path.join(self.pasta_temp, f"audio_{ts}.wav")
         self.arquivo_final = os.path.join(self.pasta_saida, f"GRAVACAO_{ts}.mp4")
@@ -209,14 +212,16 @@ class Gravador:
     def pausar(self):
         if not self.gravando:
             return
-        self.pausado = not self.pausado
+        agora = time.monotonic()
+        if self.pausado:
+            self._pausa_acumulada += agora - self._pausa_inicio
+            self.pausado = False
+        else:
+            self._pausa_inicio = agora
+            self.pausado = True
         if self.audio:
             self.audio.pausado = self.pausado
         self._log("Pausado." if self.pausado else "Retomado.")
-        if self.pausado:
-            self._pausa_inicio = time.monotonic()
-        else:
-            self._pausa_acumulada += time.monotonic() - self._pausa_inicio
 
     def parar(self):
         if not self.gravando and self._thread_video is None:
@@ -289,6 +294,7 @@ class Gravador:
     def _loop_tela(self):
         fps = max(1, int(self.cfg.get("fps", 20)))
         self.fps_captura = fps
+        cadencia = CadenciaCFR(fps)
         intervalo = 1.0 / fps
         mostrar_mouse = self.cfg.get("mouse", {}).get("ativo", True)
 
@@ -380,8 +386,13 @@ class Gravador:
                     frame = self._compor_webcam(frame)
 
                 try:
-                    out.write(frame)
-                    self.frames_entregues += 1
+                    if not self.gravando or self.pausado:
+                        continue
+                    try:
+                        cadencia.entregar(frame, self.tempo_decorrido(), out.write)
+                    finally:
+                        self.frames_entregues = cadencia.total
+                        self.frames_compensados = cadencia.repetidos
                 except Exception as e:
                     self._interromper(f"Erro ao gravar frame: {e}")
                     break
@@ -402,6 +413,7 @@ class Gravador:
     def _loop_janela(self):
         fps = max(1, int(self.cfg.get("fps", 20)))
         self.fps_captura = fps
+        cadencia = CadenciaCFR(fps)
         intervalo = 1.0 / fps
         hwnd = self.cfg.get("janela_hwnd")
         cap = CapturaJanela(hwnd)
@@ -457,8 +469,13 @@ class Gravador:
                     frame = self._compor_webcam(frame.copy())
 
                 try:
-                    out.write(frame)
-                    self.frames_entregues += 1
+                    if not self.gravando or self.pausado:
+                        continue
+                    try:
+                        cadencia.entregar(frame, self.tempo_decorrido(), out.write)
+                    finally:
+                        self.frames_entregues = cadencia.total
+                        self.frames_compensados = cadencia.repetidos
                 except Exception as e:
                     self._interromper(f"Erro ao gravar frame de janela: {e}")
                     break

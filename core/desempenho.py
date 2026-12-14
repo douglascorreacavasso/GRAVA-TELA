@@ -25,7 +25,7 @@ class MonitorDesempenho:
             if agora > t:
                 porcentagem = max(0.0, (cpu - c) / (agora - t) * 100)
         self.anterior = agora, cpu
-        ram = disco = fps = alvo = desvio = None
+        ram = disco = fps = alvo = desvio = compensados = None
         try:
             if self.processo:
                 ram = self.processo.memory_info().rss / 1048576
@@ -38,6 +38,7 @@ class MonitorDesempenho:
         if gravador is not None and gravador.gravando and not gravador.pausado:
             frames = gravador.frames_entregues
             alvo = gravador.fps_captura
+            compensados = getattr(gravador, "frames_compensados", None)
             if alvo and hasattr(gravador, "tempo_decorrido"):
                 desvio = gravador.tempo_decorrido() - frames / alvo
             if self.video_anterior:
@@ -48,7 +49,7 @@ class MonitorDesempenho:
         else:
             self.video_anterior = None
         return dict(cpu=porcentagem, ram=ram, disco=disco, fps=fps, alvo=alvo,
-                    desvio=desvio, gpu=self.gpu.amostrar())
+                    desvio=desvio, gpu=self.gpu.amostrar(), compensados=compensados)
 
 
 def texto(m):
@@ -60,4 +61,5 @@ def texto(m):
         fps += f" / {m['alvo']}"
     return (f"CPU processo: {fmt('cpu', '%')}  |  RAM: {fmt('ram', ' MiB', 0)}\n"
             f"FPS entregue: {fps}  |  Disco livre: {fmt('disco', ' GiB')}\n"
-            f"Desvio estimado do video: {fmt('desvio', ' s')}  |  {texto_gpu(m['gpu'])}")
+            f"Desvio estimado do video: {fmt('desvio', ' s')}  |  {texto_gpu(m['gpu'])}\n"
+            f"Frames repetidos para compensacao: {fmt('compensados', '', 0)}")

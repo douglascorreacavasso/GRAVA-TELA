@@ -59,3 +59,6 @@ A tela principal mostra CPU do processo Python (100% equivale a um núcleo lógi
 
 ## GPU e diagnóstico de duração (V10)
 O painel consulta `nvidia-smi` quando disponível, em uma thread de trabalho, e mostra uso global da GPU NVIDIA e VRAM (até duas placas, com contagem das demais). Sem ferramenta ou driver compatível, mostra `--`. A consulta tem timeout de 3 s e intervalo de 3 s após sucesso ou 30 s após falha. O desvio estimado compara o tempo ativo da sessão com frames entregues divididos pelo FPS configurado; positivo indica vídeo potencialmente mais curto. Não mede sincronização do áudio nem corrige automaticamente o vídeo.
+
+## Compensação de cadência (V11)
+Na captura local, o relógio ativo define os slots de vídeo CFR. Se a captura atrasar, o último frame é repetido para preencher os slots perdidos; se chegar cedo demais, o frame extra não é escrito. O primeiro frame pode preencher um atraso inicial curto. A compensação é limitada a 2 segundos ou 120 frames por entrega (o menor valor); atraso maior interrompe a sessão para finalização segura. O painel mostra o total de frames repetidos pela compensação. Não há interpolação nem correção de latência/deriva de áudio de hardware.
