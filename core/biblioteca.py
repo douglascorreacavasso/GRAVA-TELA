@@ -13,6 +13,8 @@ import threading
 import tkinter as tk
 from tkinter import ttk, messagebox
 
+from .editor import Editor
+
 EXTENSOES = {'.mp4', '.mkv', '.webm', '.avi', '.mov', '.gif'}
 
 
@@ -70,11 +72,16 @@ def previa(video):
     if probe:
         try:
             dados = json.loads(_executar([probe, '-v', 'error', '-select_streams', 'v:0',
-                '-show_entries', 'stream=width,height:format=duration', '-of', 'json', caminho]))
-            d = float(dados.get('format', {}).get('duration', 'nan'))
-            if math.isfinite(d) and d >= 0:
-                duracao = d
+                '-show_entries', 'stream=width,height,duration:format=duration', '-of', 'json', caminho]))
             v = dados['streams'][0]
+            for valor in (v.get('duration'), dados.get('format', {}).get('duration')):
+                try:
+                    d = float(valor)
+                    if math.isfinite(d) and d > 0:
+                        duracao = d
+                        break
+                except (ValueError, TypeError):
+                    pass
             resolucao = f"{int(v['width'])} × {int(v['height'])}"
         except (OSError, subprocess.SubprocessError, ValueError, KeyError, IndexError, TypeError):
             avisos.append('Metadados indisponíveis')
@@ -107,9 +114,11 @@ class Biblioteca(tk.Toplevel):
         self.ocupado = False
         self.desejado = None
         self.foto = None
+        self.editor = None
+        self.duracao_atual = None
         self.title('GRAVA-TELA | Biblioteca de gravações')
-        self.geometry('1000x680')
-        self.minsize(800, 620)
+        self.geometry('1000x720')
+        self.minsize(800, 680)
         self.configure(bg='#121418')
         estilo = ttk.Style(self)
         estilo.configure('Biblioteca.TFrame', background='#1a1e26')
@@ -147,6 +156,8 @@ class Biblioteca(tk.Toplevel):
         self.btn_abrir.pack(fill='x', pady=3)
         self.btn_usar = ttk.Button(painel, style="Biblioteca.TButton", text='Usar no painel principal', command=self.usar)
         self.btn_usar.pack(fill='x', pady=3)
+        self.btn_editar = ttk.Button(painel, style="Biblioteca.TButton", text="Editar / recortar", command=self.editar)
+        self.btn_editar.pack(fill='x', pady=3)
         ttk.Button(painel, style="Biblioteca.TButton", text='Abrir pasta', command=lambda: abrir(str(Path(pasta).absolute()))).pack(fill='x', pady=3)
         ttk.Button(painel, style="Biblioteca.TButton", text='Fechar', command=self.fechar).pack(fill='x', pady=3)
         quadro = ttk.Frame(corpo, style="Biblioteca.TFrame")
@@ -195,6 +206,8 @@ class Biblioteca(tk.Toplevel):
     def mudou(self, _evento=None):
         v = self.atual()
         self.desejado = v
+        self.duracao_atual = None
+        self.btn_editar.config(state="disabled")
         self.foto = None
         self.preview.config(image='', text='Carregando prévia...' if v else 'Selecione um vídeo', width=32, height=10)
         self.detalhes.set(v.caminho.name if v else '')
@@ -224,6 +237,8 @@ class Biblioteca(tk.Toplevel):
         else:
             self.ocupado = False
             if self.atual() == v:
+                self.duracao_atual = duracao
+                self.btn_editar.config(state="normal" if duracao and shutil.which("ffmpeg") else "disabled")
                 if png:
                     try:
                         self.foto = tk.PhotoImage(data=base64.b64encode(png).decode('ascii'))
@@ -253,6 +268,24 @@ class Biblioteca(tk.Toplevel):
         if self._acao(self.selecionar):
             self.fechar()
 
+    def editar(self):
+        v = self.atual()
+        if self.editor and self.editor.winfo_exists():
+            self.editor.lift()
+            return
+        if v and self.duracao_atual:
+            try:
+                self.editor = Editor(self, verificar(v), self.duracao_atual, self.exportado)
+            except OSError as e:
+                messagebox.showwarning("Editor", str(e), parent=self)
+
+    def exportado(self, arquivo):
+        self.selecionar(arquivo)
+        self.carregar()
+
     def fechar(self):
+        if self.editor and self.editor.winfo_exists():
+            self.editor.fechar()
+            return
         self.after_cancel(self._poll)
         self.destroy()

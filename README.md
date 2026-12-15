@@ -70,3 +70,6 @@ Em **Configurações**, use **Ajuste audio local (ms)**: `+200` atrasa o áudio 
 Clique em **Biblioteca** na barra superior com a gravação parada. A lista consulta os vídeos da pasta de saída, do mais recente ao mais antigo, permite buscar pelo nome e apresenta tamanho e data de modificação. Selecione um item para obter uma miniatura, duração e resolução por FFmpeg/ffprobe. Use **Reproduzir no player do sistema** ou **Usar no painel principal** para converter, legendar ou abrir um vídeo antigo. Não move nem apaga arquivos. A busca é limitada à pasta de saída (sem subpastas); arquivos externos não aparecem automaticamente. A reprodução usa o player instalado no computador, não um player embutido.
 
 ![Captura real da biblioteca em ambiente Linux virtual, com vídeo sintético de teste](docs/biblioteca-v13.png)
+
+## Editor de cortes (V14)
+Na **Biblioteca**, selecione uma gravação, aguarde os metadados e clique em **Editar / recortar**. Informe início e fim em segundos (aceita vírgula decimal), escolha se deseja manter a primeira faixa de áudio e exporte para um novo MP4. O corte é recodificado em H.264/AAC pelo FFmpeg, sem alterar o arquivo original ou sobrescrever o destino. O novo vídeo fica disponível no painel principal. FFmpeg, ffprobe e libx264 são necessários. O recorte mínimo é de 0,1 s; a precisão efetiva depende dos frames da fonte.
