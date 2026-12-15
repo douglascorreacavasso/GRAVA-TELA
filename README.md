@@ -73,3 +73,6 @@ Clique em **Biblioteca** na barra superior com a gravação parada. A lista cons
 
 ## Editor de cortes (V14)
 Na **Biblioteca**, selecione uma gravação, aguarde os metadados e clique em **Editar / recortar**. Informe início e fim em segundos (aceita vírgula decimal), escolha se deseja manter a primeira faixa de áudio e exporte para um novo MP4. O corte é recodificado em H.264/AAC pelo FFmpeg, sem alterar o arquivo original ou sobrescrever o destino. O novo vídeo fica disponível no painel principal. FFmpeg, ffprobe e libx264 são necessários. O recorte mínimo é de 0,1 s; a precisão efetiva depende dos frames da fonte.
+
+## Linha do tempo visual (V15)
+Na Biblioteca, abra **Editar / recortar**. Arraste o controle de posição para obter uma prévia do frame; use **Marcar início** e **Marcar fim** para preencher os campos do corte. Os campos continuam editáveis. A prévia é assíncrona e aproximada: perto do fim, busca até 0,25 s antes do término para evitar uma posição sem frame. A marcação usa a posição selecionada, não o instante aproximado da imagem. A exportação mantém a proteção não destrutiva da V14. Requer FFmpeg; não é reprodução contínua nem toca áudio.

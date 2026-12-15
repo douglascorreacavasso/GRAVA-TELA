@@ -12,6 +12,7 @@ import tkinter as tk
 from tkinter import filedialog
 
 from .codec import _temporario_exportacao, _publicar_exportacao, _remover_exportacao
+from .linha_tempo import LinhaTempo
 
 
 def _run(cmd, timeout):
@@ -90,8 +91,8 @@ class Editor(tk.Toplevel):
         self.ocupado = False
         self.resultados = queue.Queue()
         self.title('GRAVA-TELA | Editor de cortes')
-        self.geometry('620x340')
-        self.minsize(560, 320)
+        self.geometry('760x690')
+        self.minsize(620, 650)
         self.configure(bg='#121418')
         self.transient(pai)
         self.protocol('WM_DELETE_WINDOW', self.fechar)
@@ -103,6 +104,8 @@ class Editor(tk.Toplevel):
         linha.pack(fill='x', padx=16, pady=12)
         self.inicio = tk.StringVar(value='0')
         self.fim = tk.StringVar(value=f'{duracao:.6f}')
+        self.timeline = LinhaTempo(self, caminho, duracao, self.inicio, self.fim)
+        self.timeline.pack(fill='x', padx=16, before=linha)
         for titulo, var in [('Início (s)', self.inicio), ('Fim (s)', self.fim)]:
             tk.Label(linha, text=titulo, bg='#121418', fg='#eaeef4').pack(side='left', padx=(0, 6))
             tk.Entry(linha, textvariable=var, width=12, bg='#262c38', fg='#eaeef4',
