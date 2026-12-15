@@ -14,6 +14,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 
 from .editor import Editor
+from .uniao import Uniao
 
 EXTENSOES = {'.mp4', '.mkv', '.webm', '.avi', '.mov', '.gif'}
 
@@ -115,6 +116,7 @@ class Biblioteca(tk.Toplevel):
         self.desejado = None
         self.foto = None
         self.editor = None
+        self.uniao = None
         self.duracao_atual = None
         self.title('GRAVA-TELA | Biblioteca de gravações')
         self.geometry('1000x720')
@@ -141,6 +143,7 @@ class Biblioteca(tk.Toplevel):
         self.busca = tk.StringVar()
         ttk.Entry(topo, textvariable=self.busca).pack(side='left', fill='x', expand=True, padx=8)
         ttk.Button(topo, style="Biblioteca.TButton", text='Atualizar', command=self.carregar).pack(side='left')
+        ttk.Button(topo, style='Biblioteca.TButton', text='Unir vídeos', command=self.unir).pack(side='left', padx=6)
         self.status = tk.StringVar()
         tk.Label(self, textvariable=self.status, bg='#121418', fg='#00d4f5', anchor='w').pack(side='bottom', fill='x', padx=16, pady=10)
         corpo = ttk.Frame(self, style="Biblioteca.TFrame")
@@ -279,11 +282,21 @@ class Biblioteca(tk.Toplevel):
             except OSError as e:
                 messagebox.showwarning("Editor", str(e), parent=self)
 
+    def unir(self):
+        if self.uniao and self.uniao.winfo_exists():
+            self.uniao.lift()
+            return
+        v = self.atual()
+        self.uniao = Uniao(self, self.pasta, str(v.caminho) if v else None, self.exportado)
+
     def exportado(self, arquivo):
         self.selecionar(arquivo)
         self.carregar()
 
     def fechar(self):
+        if self.uniao and self.uniao.winfo_exists():
+            self.uniao.fechar()
+            return
         if self.editor and self.editor.winfo_exists():
             self.editor.fechar()
             return

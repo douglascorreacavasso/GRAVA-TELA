@@ -82,3 +82,6 @@ Durante a exportação no editor, a barra animada indica atividade (não porcent
 
 ## Progresso real de exportação (V17)
 O editor exibe a porcentagem estimada a partir do tempo de saída informado pelo FFmpeg, em relação à duração do trecho. A barra permanece abaixo de 100% até a validação e publicação do novo arquivo. O cancelamento seguro continua disponível. A porcentagem não é previsão de tempo restante e pode avançar em saltos em vídeos curtos ou com codificação variável.
+
+## União sequencial de vídeos (V18)
+Na Biblioteca, clique em **Unir vídeos**. Adicione de 2 a 12 arquivos, ajuste a ordem com Subir/Descer e exporte um novo MP4. A saída é recodificada em H.264, 1280×720, 30 FPS, com barras quando necessário para acomodar vídeos de proporções diferentes. O áudio é opcional: usa a primeira faixa de cada vídeo, convertida em AAC estéreo a 48 kHz, com silêncio quando não houver faixa. O progresso e o cancelamento são os mesmos do editor. A ferramenta preserva as fontes e recusa destinos existentes. Não inclui transições, multifaixa, sincronização automática ou preservação de HDR/metadados; arquivos com duração não identificável ou incompatibilidades podem ser recusados.
