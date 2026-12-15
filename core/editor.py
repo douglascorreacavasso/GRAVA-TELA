@@ -13,7 +13,7 @@ from tkinter import filedialog, ttk
 
 from .codec import _temporario_exportacao, _publicar_exportacao, _remover_exportacao
 from .linha_tempo import LinhaTempo
-from .exportacao import executar_cancelavel, verificar_cancelamento, ExportacaoCancelada
+from .exportacao import executar_cancelavel, verificar_cancelamento, ExportacaoCancelada, percentual
 
 
 def _run(cmd, timeout):
@@ -51,7 +51,7 @@ def validar_intervalo(inicio, fim, duracao):
     return a, min(b, d)
 
 
-def recortar(entrada, destino, inicio, fim, incluir_audio=True, cancelamento=None):
+def recortar(entrada, destino, inicio, fim, incluir_audio=True, cancelamento=None, progresso=None):
     verificar_cancelamento(cancelamento)
     entrada, destino = Path(entrada).absolute(), Path(destino).absolute()
     if not entrada.is_file() or entrada.is_symlink():
@@ -76,7 +76,11 @@ def recortar(entrada, destino, inicio, fim, incluir_audio=True, cancelamento=Non
         cmd += ['-vf', 'pad=ceil(iw/2)*2:ceil(ih/2)*2', '-c:v', 'libx264',
                 '-preset', 'fast', '-crf', '20', '-pix_fmt', 'yuv420p',
                 '-movflags', '+faststart', temporario]
-        if cancelamento is None:
+        if progresso is not None:
+            cmd[1:1] = ['-progress', 'pipe:1', '-nostats']
+            executar_cancelavel(cmd, 3600, cancelamento,
+                                lambda segundos: progresso(percentual(segundos, b-a)))
+        elif cancelamento is None:
             _run(cmd, 3600)
         else:
             executar_cancelavel(cmd, 3600, cancelamento)
@@ -97,6 +101,7 @@ class Editor(tk.Toplevel):
         self.ocupado = False
         self.cancelamento = threading.Event()
         self.resultados = queue.Queue()
+        self.atualizacoes = queue.SimpleQueue()
         self.title('GRAVA-TELA | Editor de cortes')
         self.geometry('760x720')
         self.minsize(620, 690)
@@ -133,7 +138,7 @@ class Editor(tk.Toplevel):
         self.btn_cancelar = tk.Button(acoes, text='Cancelar exportação', command=self.cancelar,
             bg='#262c38', fg='#eaeef4', relief='flat', padx=10, pady=7, state='disabled')
         self.btn_cancelar.pack(side='left', padx=8)
-        self.progresso = ttk.Progressbar(self, mode='indeterminate')
+        self.progresso = ttk.Progressbar(self, mode='determinate', maximum=100)
         self.progresso.pack(fill='x', padx=16, pady=(0, 8))
         tk.Button(acoes, text='Fechar', command=self.fechar, bg='#262c38',
                   fg='#eaeef4', activebackground='#384351', activeforeground='#ffffff',
@@ -159,18 +164,29 @@ class Editor(tk.Toplevel):
         self.ocupado = True
         self.btn.config(state='disabled')
         self.btn_cancelar.config(state='normal')
-        self.progresso.start(80)
-        self.status.set('Exportando trecho em H.264...')
+        self.progresso['value'] = 0
+        self.atualizacoes = queue.SimpleQueue()
+        self.status.set('Preparando exportação... 0%')
         threading.Thread(target=self.trabalho, args=(destino, a, b, self.audio.get())).start()
         self.after(100, self.consultar)
 
     def trabalho(self, destino, a, b, audio):
         try:
-            self.resultados.put((recortar(self.caminho, destino, a, b, audio, self.cancelamento), None))
+            self.resultados.put((recortar(self.caminho, destino, a, b, audio, self.cancelamento,
+                                         self.atualizacoes.put), None))
         except Exception as e:
             self.resultados.put((None, e))
 
     def consultar(self):
+        while True:
+            try:
+                valor = self.atualizacoes.get_nowait()
+            except queue.Empty:
+                break
+            if not self.cancelamento.is_set():
+                self.progresso['value'] = valor
+                fase = 'Validando / finalizando' if valor == 99 else 'Exportando trecho'
+                self.status.set(f'{fase}... {valor}%')
         try:
             arquivo, erro = self.resultados.get_nowait()
         except queue.Empty:
@@ -179,14 +195,13 @@ class Editor(tk.Toplevel):
         self.ocupado = False
         self.btn.config(state='normal')
         self.btn_cancelar.config(state='disabled')
-        self.progresso.stop()
-        self.progresso['value'] = 0
+        self.progresso['value'] = 0 if erro else 100
         if isinstance(erro, ExportacaoCancelada):
             self.status.set('Exportação cancelada. Original preservado.')
         elif erro:
             self.status.set(f'Falha: {erro}. Original preservado.')
         else:
-            self.status.set(f'Exportado: {Path(arquivo).name}. Original preservado.')
+            self.status.set(f'100% — Exportado: {Path(arquivo).name}. Original preservado.')
             self.ao_exportar(arquivo)
 
     def cancelar(self):

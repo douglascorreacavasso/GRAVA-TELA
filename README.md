@@ -79,3 +79,6 @@ Na Biblioteca, abra **Editar / recortar**. Arraste o controle de posição para 
 
 ## Cancelamento de exportação (V16)
 Durante a exportação no editor, a barra animada indica atividade (não porcentagem). Use **Cancelar exportação** para solicitar a interrupção do FFmpeg. O programa encerra o processo, remove a saída temporária e conserva o vídeo original. Se a publicação final já tiver começado, o arquivo concluído pode ser mantido e o editor informa sucesso. É possível tentar exportar novamente após o retorno do worker. O fechamento permanece bloqueado durante o processamento. A sondagem de metadados tem timeout de 15 s e pode precisar terminar antes de confirmar o cancelamento.
+
+## Progresso real de exportação (V17)
+O editor exibe a porcentagem estimada a partir do tempo de saída informado pelo FFmpeg, em relação à duração do trecho. A barra permanece abaixo de 100% até a validação e publicação do novo arquivo. O cancelamento seguro continua disponível. A porcentagem não é previsão de tempo restante e pode avançar em saltos em vídeos curtos ou com codificação variável.
