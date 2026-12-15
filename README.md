@@ -76,3 +76,6 @@ Na **Biblioteca**, selecione uma gravação, aguarde os metadados e clique em **
 
 ## Linha do tempo visual (V15)
 Na Biblioteca, abra **Editar / recortar**. Arraste o controle de posição para obter uma prévia do frame; use **Marcar início** e **Marcar fim** para preencher os campos do corte. Os campos continuam editáveis. A prévia é assíncrona e aproximada: perto do fim, busca até 0,25 s antes do término para evitar uma posição sem frame. A marcação usa a posição selecionada, não o instante aproximado da imagem. A exportação mantém a proteção não destrutiva da V14. Requer FFmpeg; não é reprodução contínua nem toca áudio.
+
+## Cancelamento de exportação (V16)
+Durante a exportação no editor, a barra animada indica atividade (não porcentagem). Use **Cancelar exportação** para solicitar a interrupção do FFmpeg. O programa encerra o processo, remove a saída temporária e conserva o vídeo original. Se a publicação final já tiver começado, o arquivo concluído pode ser mantido e o editor informa sucesso. É possível tentar exportar novamente após o retorno do worker. O fechamento permanece bloqueado durante o processamento. A sondagem de metadados tem timeout de 15 s e pode precisar terminar antes de confirmar o cancelamento.

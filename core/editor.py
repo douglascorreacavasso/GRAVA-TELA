@@ -9,10 +9,11 @@ import subprocess
 import sys
 import threading
 import tkinter as tk
-from tkinter import filedialog
+from tkinter import filedialog, ttk
 
 from .codec import _temporario_exportacao, _publicar_exportacao, _remover_exportacao
 from .linha_tempo import LinhaTempo
+from .exportacao import executar_cancelavel, verificar_cancelamento, ExportacaoCancelada
 
 
 def _run(cmd, timeout):
@@ -50,7 +51,8 @@ def validar_intervalo(inicio, fim, duracao):
     return a, min(b, d)
 
 
-def recortar(entrada, destino, inicio, fim, incluir_audio=True):
+def recortar(entrada, destino, inicio, fim, incluir_audio=True, cancelamento=None):
+    verificar_cancelamento(cancelamento)
     entrada, destino = Path(entrada).absolute(), Path(destino).absolute()
     if not entrada.is_file() or entrada.is_symlink():
         raise OSError('Vídeo original indisponível.')
@@ -74,11 +76,15 @@ def recortar(entrada, destino, inicio, fim, incluir_audio=True):
         cmd += ['-vf', 'pad=ceil(iw/2)*2:ceil(ih/2)*2', '-c:v', 'libx264',
                 '-preset', 'fast', '-crf', '20', '-pix_fmt', 'yuv420p',
                 '-movflags', '+faststart', temporario]
-        _run(cmd, 3600)
+        if cancelamento is None:
+            _run(cmd, 3600)
+        else:
+            executar_cancelavel(cmd, 3600, cancelamento)
         duracao_video(temporario)
         atual = entrada.stat()
         if (atual.st_size, atual.st_mtime_ns) != (stat.st_size, stat.st_mtime_ns):
             raise OSError('Original alterado durante a exportação; tente novamente.')
+        verificar_cancelamento(cancelamento)
         return _publicar_exportacao(temporario, str(destino), False)
     finally:
         _remover_exportacao(temporario)
@@ -89,10 +95,11 @@ class Editor(tk.Toplevel):
         super().__init__(pai)
         self.caminho, self.duracao, self.ao_exportar = caminho, duracao, ao_exportar
         self.ocupado = False
+        self.cancelamento = threading.Event()
         self.resultados = queue.Queue()
         self.title('GRAVA-TELA | Editor de cortes')
-        self.geometry('760x690')
-        self.minsize(620, 650)
+        self.geometry('760x720')
+        self.minsize(620, 690)
         self.configure(bg='#121418')
         self.transient(pai)
         self.protocol('WM_DELETE_WINDOW', self.fechar)
@@ -123,6 +130,11 @@ class Editor(tk.Toplevel):
                              bg='#00d4f5', fg='#121418', activebackground='#8cefff',
                              relief='flat', padx=16, pady=7)
         self.btn.pack(side='left')
+        self.btn_cancelar = tk.Button(acoes, text='Cancelar exportação', command=self.cancelar,
+            bg='#262c38', fg='#eaeef4', relief='flat', padx=10, pady=7, state='disabled')
+        self.btn_cancelar.pack(side='left', padx=8)
+        self.progresso = ttk.Progressbar(self, mode='indeterminate')
+        self.progresso.pack(fill='x', padx=16, pady=(0, 8))
         tk.Button(acoes, text='Fechar', command=self.fechar, bg='#262c38',
                   fg='#eaeef4', activebackground='#384351', activeforeground='#ffffff',
                   relief='flat', padx=16, pady=7).pack(side='right')
@@ -143,17 +155,20 @@ class Editor(tk.Toplevel):
             filetypes=[('Vídeo MP4', '*.mp4')])
         if not destino:
             return
+        self.cancelamento.clear()
         self.ocupado = True
         self.btn.config(state='disabled')
+        self.btn_cancelar.config(state='normal')
+        self.progresso.start(80)
         self.status.set('Exportando trecho em H.264...')
         threading.Thread(target=self.trabalho, args=(destino, a, b, self.audio.get())).start()
         self.after(100, self.consultar)
 
     def trabalho(self, destino, a, b, audio):
         try:
-            self.resultados.put((recortar(self.caminho, destino, a, b, audio), None))
+            self.resultados.put((recortar(self.caminho, destino, a, b, audio, self.cancelamento), None))
         except Exception as e:
-            self.resultados.put((None, str(e)))
+            self.resultados.put((None, e))
 
     def consultar(self):
         try:
@@ -163,15 +178,26 @@ class Editor(tk.Toplevel):
             return
         self.ocupado = False
         self.btn.config(state='normal')
-        if erro:
+        self.btn_cancelar.config(state='disabled')
+        self.progresso.stop()
+        self.progresso['value'] = 0
+        if isinstance(erro, ExportacaoCancelada):
+            self.status.set('Exportação cancelada. Original preservado.')
+        elif erro:
             self.status.set(f'Falha: {erro}. Original preservado.')
         else:
             self.status.set(f'Exportado: {Path(arquivo).name}. Original preservado.')
             self.ao_exportar(arquivo)
 
+    def cancelar(self):
+        if self.ocupado:
+            self.cancelamento.set()
+            self.btn_cancelar.config(state='disabled')
+            self.status.set('Cancelamento solicitado; encerrando exportação...')
+
     def fechar(self):
         if self.ocupado:
-            self.status.set('Exportação em andamento.')
+            self.status.set('Exportação em andamento. Cancele ou conclua antes de fechar.')
             return False
         pai = self.master
         self.destroy()
