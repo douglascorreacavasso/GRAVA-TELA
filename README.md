@@ -65,3 +65,8 @@ Na captura local, o relógio ativo define os slots de vídeo CFR. Se a captura a
 
 ## Ajuste manual de sincronia (V12)
 Em **Configurações**, use **Ajuste audio local (ms)**: `+200` atrasa o áudio em 200 ms; `-200` adianta em 200 ms. O intervalo é de -5000 a +5000 ms; zero mantém o comportamento anterior. O ajuste é fixado ao iniciar uma nova captura local e aplicado na finalização com FFmpeg, inclusive no fallback sem recodificação do vídeo. A duração do vídeo é preservada e o WAV original não sofre alteração. O ajuste não se aplica à recuperação, remoto ou multi; não é calibração automática de hardware nem correção de deriva ao longo da sessão.
+
+## Biblioteca de gravações (V13)
+Clique em **Biblioteca** na barra superior com a gravação parada. A lista consulta os vídeos da pasta de saída, do mais recente ao mais antigo, permite buscar pelo nome e apresenta tamanho e data de modificação. Selecione um item para obter uma miniatura, duração e resolução por FFmpeg/ffprobe. Use **Reproduzir no player do sistema** ou **Usar no painel principal** para converter, legendar ou abrir um vídeo antigo. Não move nem apaga arquivos. A busca é limitada à pasta de saída (sem subpastas); arquivos externos não aparecem automaticamente. A reprodução usa o player instalado no computador, não um player embutido.
+
+![Captura real da biblioteca em ambiente Linux virtual, com vídeo sintético de teste](docs/biblioteca-v13.png)

@@ -16,6 +16,7 @@ EH_WINDOWS = sys.platform.startswith("win")
 
 from core import config
 from core.recuperacao import CentralRecuperacao
+from core.biblioteca import Biblioteca
 from core.desempenho import MonitorDesempenho, texto as texto_desempenho
 from core.gravador import Gravador, tem_ffmpeg
 from core.seletor_regiao import selecionar_regiao
@@ -93,6 +94,7 @@ class App(tk.Tk):
         self._ultimo_arquivo = None
         self._ultimo_relatorio = None
         self._central_recuperacao = None
+        self._biblioteca = None
         self._monitor = MonitorDesempenho()
 
         self._montar_estilo()
@@ -131,6 +133,7 @@ class App(tk.Tk):
         for txt, cmd in [("Legendas", self._abrir_legendas),
                          ("Converter", self._abrir_converter),
                          ("Recuperar", self._abrir_recuperacao),
+                         ("Biblioteca", self._abrir_biblioteca),
                          ("Config", self._abrir_config),
                          ("Lupa", self._abrir_lupa)]:
             b = tk.Button(topo, text=txt, command=cmd,
@@ -524,6 +527,9 @@ class App(tk.Tk):
             self._iniciar()
 
     def _iniciar(self, disparo_rapido=False):
+        if self._biblioteca and self._biblioteca.winfo_exists():
+            self._biblioteca.lift()
+            return
         if self._central_recuperacao and self._central_recuperacao.winfo_exists():
             self._central_recuperacao.lift()
             return
@@ -606,6 +612,8 @@ class App(tk.Tk):
             self._erro_fatal("Nao consegui iniciar a gravacao multi", e)
 
     def _disparo_rapido(self):
+        if self._biblioteca and self._biblioteca.winfo_exists():
+            return
         if self._central_recuperacao and self._central_recuperacao.winfo_exists():
             return
         if self.gravando:
@@ -804,7 +812,30 @@ class App(tk.Tk):
             area.insert("1.0", f.read())
         area.config(state="disabled")
 
+    def _abrir_biblioteca(self):
+        if self._central_recuperacao and self._central_recuperacao.winfo_exists():
+            self._central_recuperacao.lift()
+            return
+        if self.gravando or self._finalizando or (self.gravador and self.gravador._thread_video is not None):
+            messagebox.showwarning("Biblioteca", "Finalize a gravacao antes de abrir a biblioteca.")
+            return
+        if self._biblioteca and self._biblioteca.winfo_exists():
+            self._biblioteca.lift()
+            return
+        self._biblioteca = Biblioteca(self, config.PASTA_SAIDA,
+                                      self._abrir_arquivo_sistema, self._arquivo_biblioteca)
+
+    def _arquivo_biblioteca(self, arquivo):
+        self._ultimo_arquivo = arquivo
+        self._ultimo_relatorio = None
+        self.btn_rel.config(state="disabled")
+        self._atualizar_ultimo_arquivo()
+        self._status("Arquivo selecionado na biblioteca.")
+
     def _abrir_recuperacao(self):
+        if self._biblioteca and self._biblioteca.winfo_exists():
+            self._biblioteca.lift()
+            return
         if self.gravando or self._finalizando or (self.gravador and self.gravador._thread_video is not None):
             messagebox.showwarning("Recuperação", "Finalize a gravação antes de recuperar.")
             return
@@ -926,6 +957,9 @@ class App(tk.Tk):
         self.after(500, self._tick_timer)
 
     def _sair(self):
+        if self._biblioteca and self._biblioteca.winfo_exists():
+            self._biblioteca.fechar()
+            return
         if self._central_recuperacao and self._central_recuperacao.winfo_exists():
             self._central_recuperacao.fechar()
             return
