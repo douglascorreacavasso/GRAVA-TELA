@@ -59,6 +59,7 @@ PADRAO = {
     # modo: "nenhum" | "mic" | "sistema" | "ambos"
     "audio_modo": "mic",
     "audio_mic_nome": None,
+    "audio_offset_ms": 0,  # ajuste manual local: + atrasa, - adianta
     "audio_ganho_mic": 1.0,
     "audio_ganho_sistema": 1.0,
     "audio_processo_alvo": None,   # nome do .exe pro modo "processo"

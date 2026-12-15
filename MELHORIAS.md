@@ -78,3 +78,9 @@ Não foi executada a bateria completa de estresse original. Captura de tela real
 - Painel apresenta frames repetidos especificamente para compensação. Atualiza dados de pausa antes da notificação e revalida o estado após a captura, antes de escrever.
 - Compilação OK; 54 testes unitários aprovados (6 novos). OpenCV real: 10 imagens em uma linha do tempo sintética de 2 s a 10 FPS produziram 20 frames e duração de 2 s; 10 frames compensados. Testados atraso excessivo, entregas antecipadas, atraso inicial e falha de escrita.
 - Não houve teste físico Windows, teste visual desta rodada, medição de latência/deriva A/V ou captura remota/múltipla com esta cadência. Imagens repetidas não recuperam movimento perdido e uma sessão muito lenta pode ser interrompida. A duração final pode diferir nos limites de início/fim e na finalização.
+
+## Rodada 12 — ajuste manual de latência A/V
+- Configuração local de offset de áudio em milissegundos (-5000 a +5000, padrão zero), com validação e valor fixado por sessão. FFmpeg insere silêncio no início para atraso positivo ou corta o início para avanço negativo, mantendo duração do vídeo; fallback de mux aplica o mesmo filtro. O WAV original é preservado.
+- Suspende a coleta de áudio ao solicitar STOP ou interromper a captura local por falha, antes da espera pelo worker de vídeo.
+- Compilação OK; 59 testes unitários aprovados (5 novos). Teste real de mux com OpenCV e FFmpeg: 4 combinações, incluindo H.264, avanço maior que a duração do áudio e fallback simulado; deslocamento medido em PCM decodificado, 20 frames e duração de 2 s preservados. Teste de mux verifica fontes WAV inalteradas.
+- Sem teste visual desta rodada, captura física Windows, calibração automática de latência ou deriva; ajuste limitado à finalização local normal e dependente de FFmpeg. A opção não altera recuperação ou gravações remotas/múltiplas.

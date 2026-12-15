@@ -105,8 +105,24 @@ def _args_qualidade(encoder, crf=23):
     return []
 
 
+def validar_offset_audio(valor):
+    """Milissegundos inteiros: positivo atrasa, negativo adianta o audio."""
+    if isinstance(valor, bool) or not isinstance(valor, int) or not -5000 <= valor <= 5000:
+        raise ValueError("Ajuste de audio deve ser inteiro entre -5000 e 5000 ms.")
+    return valor
+
+
+def filtro_audio(offset_ms=0):
+    ms = validar_offset_audio(offset_ms)
+    if ms > 0:
+        return f"adelay={ms}:all=1,apad"
+    if ms < 0:
+        return f"apad,atrim=start={-ms / 1000:.3f},asetpts=PTS-STARTPTS"
+    return "apad"
+
+
 def recodificar(entrada, formato="h264", crf=23,
-                arquivo_audio=None, on_status=None):
+                arquivo_audio=None, on_status=None, audio_offset_ms=0):
     """
     Recodifica 'entrada' pro formato escolhido, juntando audio se dado.
 
@@ -119,15 +135,16 @@ def recodificar(entrada, formato="h264", crf=23,
     """
     log = on_status or (lambda m: None)
 
+    filtro = filtro_audio(audio_offset_ms)
     if not tem_ffmpeg():
         log("ffmpeg ausente -> mantendo arquivo original.")
-        return _apenas_audio_se_possivel(entrada, arquivo_audio, log)
+        return _apenas_audio_se_possivel(entrada, arquivo_audio, log, audio_offset_ms)
 
     tem_audio = arquivo_audio and os.path.exists(arquivo_audio)
 
     # formato mp4v = so garantir o audio junto, sem re-encodar video
     if formato == "mp4v":
-        return _apenas_audio_se_possivel(entrada, arquivo_audio, log)
+        return _apenas_audio_se_possivel(entrada, arquivo_audio, log, audio_offset_ms)
 
     encoders = [enc for enc in PREFERENCIA.get(formato, []) if enc in _encoders()]
     for encoder in encoders:
@@ -138,7 +155,7 @@ def recodificar(entrada, formato="h264", crf=23,
         cmd += ["-c:v", encoder] + _args_qualidade(encoder, crf)
         cmd += ["-pix_fmt", "yuv420p", "-movflags", "+faststart"]
         if tem_audio:
-            cmd += ["-c:a", "aac", "-af", "apad", "-shortest"]
+            cmd += ["-c:a", "aac", "-af", filtro, "-shortest"]
         cmd += [saida]
         log(f"Recodificando em {formato.upper()} com {encoder}...")
         try:
@@ -159,10 +176,10 @@ def recodificar(entrada, formato="h264", crf=23,
             except OSError:
                 pass
     log("Recodificacao indisponivel; preservando original.")
-    return _apenas_audio_se_possivel(entrada, arquivo_audio, log)
+    return _apenas_audio_se_possivel(entrada, arquivo_audio, log, audio_offset_ms)
 
 
-def _apenas_audio_se_possivel(video, audio, log):
+def _apenas_audio_se_possivel(video, audio, log, audio_offset_ms=0):
     """Junta audio ao video sem recodificar (copy). Se nao houver audio ou
     ffmpeg, devolve o video como esta."""
     tem_audio = audio and os.path.exists(audio)
@@ -170,7 +187,9 @@ def _apenas_audio_se_possivel(video, audio, log):
         return video
     saida = os.path.splitext(video)[0] + "_av.mp4"
     cmd = ["ffmpeg", "-y", "-i", video, "-i", audio,
-           "-c:v", "copy", "-c:a", "aac", "-af", "apad", "-shortest", saida]
+           "-map", "0:v:0", "-map", "1:a:0",
+           "-c:v", "copy", "-c:a", "aac", "-af", filtro_audio(audio_offset_ms),
+           "-shortest", "-movflags", "+faststart", saida]
     try:
         kwargs = {"check": True, "stdout": subprocess.DEVNULL,
                   "stderr": subprocess.DEVNULL}

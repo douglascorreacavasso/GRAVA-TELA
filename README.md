@@ -62,3 +62,6 @@ O painel consulta `nvidia-smi` quando disponível, em uma thread de trabalho, e 
 
 ## Compensação de cadência (V11)
 Na captura local, o relógio ativo define os slots de vídeo CFR. Se a captura atrasar, o último frame é repetido para preencher os slots perdidos; se chegar cedo demais, o frame extra não é escrito. O primeiro frame pode preencher um atraso inicial curto. A compensação é limitada a 2 segundos ou 120 frames por entrega (o menor valor); atraso maior interrompe a sessão para finalização segura. O painel mostra o total de frames repetidos pela compensação. Não há interpolação nem correção de latência/deriva de áudio de hardware.
+
+## Ajuste manual de sincronia (V12)
+Em **Configurações**, use **Ajuste audio local (ms)**: `+200` atrasa o áudio em 200 ms; `-200` adianta em 200 ms. O intervalo é de -5000 a +5000 ms; zero mantém o comportamento anterior. O ajuste é fixado ao iniciar uma nova captura local e aplicado na finalização com FFmpeg, inclusive no fallback sem recodificação do vídeo. A duração do vídeo é preservada e o WAV original não sofre alteração. O ajuste não se aplica à recuperação, remoto ou multi; não é calibração automática de hardware nem correção de deriva ao longo da sessão.

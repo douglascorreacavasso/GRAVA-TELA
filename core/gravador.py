@@ -41,6 +41,7 @@ from .captura_tela import CapturaTela
 from .espaco import ReservaDisco
 from .segmentos import EscritorSegmentado, juntar
 from .cadencia import CadenciaCFR
+from .codec import validar_offset_audio
 
 if EH_WINDOWS:
     from .janelas import CapturaJanela
@@ -55,6 +56,7 @@ def tem_ffmpeg():
 class Gravador:
     def __init__(self, cfg, pasta_temp, pasta_saida, on_status=None):
         self.cfg = cfg
+        self._audio_offset_ms = validar_offset_audio(cfg.get("audio_offset_ms", 0))
         self.pasta_temp = pasta_temp
         self.pasta_saida = pasta_saida
         self.on_status = on_status or (lambda msg: None)
@@ -102,6 +104,8 @@ class Gravador:
     def _interromper(self, motivo):
         self.motivo_encerramento = motivo
         self.gravando = False
+        if self.audio:
+            self.audio.pausado = True
         self._log(motivo)
 
     def _verificar_disco(self):
@@ -228,6 +232,8 @@ class Gravador:
             return None
         self.gravando = False
         self.pausado = False
+        if self.audio:
+            self.audio.pausado = True
         self._log("Finalizando...")
 
         if self._thread_video:
@@ -599,7 +605,8 @@ class Gravador:
         try:
             final = codec.recodificar(
                 self.arquivo_final, formato=formato, crf=crf,
-                arquivo_audio=audio, on_status=self._log)
+                arquivo_audio=audio, on_status=self._log,
+                audio_offset_ms=self._audio_offset_ms)
             self.arquivo_final = final
         except Exception as e:
             self._log(f"Erro na finalizacao ({e}) -> arquivo cru mantido.")

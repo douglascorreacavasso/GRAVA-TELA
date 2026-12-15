@@ -1366,7 +1366,7 @@ class JanelaConfig(tk.Toplevel):
         self.cfg = cfg
         self.title("Configuracoes")
         self.configure(bg=BG)
-        self.geometry("480x660")
+        self.geometry("480x710")
         self.resizable(False, False)
 
         tk.Label(self, text="Configuracoes", fg=ACENTO, bg=BG,
@@ -1377,6 +1377,7 @@ class JanelaConfig(tk.Toplevel):
         self._campo("Indice webcam (0,1,..):", "webcam_indice")
         self._campo("Qualidade remoto (1-100):", "qualidade")
         self._campo("Validar 1 a cada N frames:", "validacao_intervalo")
+        self._campo("Ajuste audio local (ms): + atrasa / - adianta", "audio_offset_ms")
 
         tk.Label(self, text="Posicao da webcam:", fg=TXT2, bg=BG
                  ).pack(anchor="w", padx=20)
@@ -1431,6 +1432,7 @@ class JanelaConfig(tk.Toplevel):
 
     def _salvar(self):
         try:
+            offset = mod_codec.validar_offset_audio(int(self._e_audio_offset_ms.get()))
             self.cfg["remoto_porta"] = int(self._e_remoto_porta.get())
             self.cfg["remoto_senha"] = self._e_remoto_senha.get()
             self.cfg["webcam_indice"] = int(self._e_webcam_indice.get())
@@ -1440,11 +1442,12 @@ class JanelaConfig(tk.Toplevel):
             self.cfg["webcam_pos"] = self.pos.get()
             self.cfg["backend_captura"] = self.backend.get()
             self.cfg["formato_video"] = self.formato.get()
+            self.cfg["audio_offset_ms"] = offset
             config.salvar(self.cfg)
             messagebox.showinfo("OK", "Configuracoes salvas.")
             self.destroy()
         except ValueError:
-            messagebox.showerror("Erro", "Confira os valores numericos.")
+            messagebox.showerror("Erro", "Confira os valores numericos. Ajuste de audio: -5000 a 5000 ms.")
 
 
 # ================================================================
