@@ -1,0 +1,19 @@
+name: Instalador Windows
+# Gera, homologa e publica o instalador com atualização automática.
+# Para lançar versão nova: aumente "versao" no instalador.json e faça push na main.
+# Detalhes: https://github.com/douglascorreacavasso/DOCUMENTA-O-BASE/tree/main/instalador-universal
+on:
+  push:
+    branches: [main]
+    paths: ['instalador.json']
+  pull_request:
+    paths: ['instalador.json', '.github/workflows/instalador.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  instalador:
+    uses: douglascorreacavasso/DOCUMENTA-O-BASE/.github/workflows/instalador-windows.yml@b703fcef1be7bbe9aeff4acbbcc7e82e172234a1
+    with:
+      ref_central: b703fcef1be7bbe9aeff4acbbcc7e82e172234a1
+      publicar: ${{ github.event_name != 'pull_request' }}

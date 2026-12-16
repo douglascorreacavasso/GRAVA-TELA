@@ -1,0 +1,14 @@
+{
+  "app_id": "DouglasCorreaCavasso.GRAVATELA",
+  "nome": "GRAVA-TELA",
+  "versao": "1.0.0",
+  "modo": "python",
+  "executavel": "GRAVA-TELA.exe",
+  "python": {
+    "entrada": "main.py",
+    "requirements": "requirements.txt",
+    "janela": true,
+    "coletar_dados": ["soundcard"]
+  },
+  "teste_fumaca": { "espera_segundos": 20 }
+}
