@@ -1,7 +1,7 @@
 {
   "app_id": "DouglasCorreaCavasso.GRAVATELA",
   "nome": "GRAVA-TELA",
-  "versao": "1.0.0",
+  "versao": "0.1.0",
   "modo": "python",
   "executavel": "GRAVA-TELA.exe",
   "python": {
