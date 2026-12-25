@@ -1,0 +1,657 @@
+{
+  "schema": "grava-r461-proof/1",
+  "prereg_sha": "83a83b56ad67b1391f33a6cfe7e2ff39dbb4d444f12cd8d3929d01e192758c1e",
+  "manifest_sha": "5deaed17aa84895a1291757021b67884e5e9cf48c9dc889245e1c904c694f904",
+  "source_sha": "8be28f5200522e5f0b3e26fcedb5b61b3752a1de4f53e2503a511fe8308933dd",
+  "adapter_sha": "1d3cc5991709355f07fe80393d6c8ecc101f30bb522d483eb7d1ef01eb2429a6",
+  "model": "368391b205205ddba0a1696f7e408130ad6432cf442588919dc80f7ad31225de",
+  "model_files": {
+    "config.json": "56a6d8110d311f19c8f0471e562832c7527f146b567275bfca59fcf7c184da9a",
+    "model.bin": "d01c3014881c9c6f3133c182f3d2887eb6ca1c789a7538c5c007196857a0a6a9",
+    "tokenizer.json": "fb7b63191e9bb045082c79fd742a3106a12c99513ab30df4a0d47fa6cb6fd0ab",
+    "vocabulary.txt": "34ce3fe1c5041027b3f8d42912270993f986dbc4bb34cf27f951e34a1e453913"
+  },
+  "params": {
+    "backend": "faster_whisper",
+    "device": "cpu",
+    "compute_type": "int8",
+    "cpu_threads": 2,
+    "beam_size": 5,
+    "faster_whisper": "1.2.1",
+    "ctranslate2": "4.8.1"
+  },
+  "factory_revision": "cb92224c35e9826e7e1dcfdd786a24fbf6295ef5f63b4c767818cc0446bcca75",
+  "baseline": {
+    "n": 6,
+    "p50_ms": 1211.1690999590792,
+    "p95_ms": 1293.061700067483,
+    "values_ms": [
+      1207.3736999882385,
+      1203.8309999043122,
+      1214.9644999299198,
+      1293.061700067483,
+      1256.2865000218153,
+      1142.32619991526
+    ]
+  },
+  "candidate_cold": {
+    "n": 6,
+    "p50_ms": 1355.578999966383,
+    "p95_ms": 1391.5436000097543,
+    "values_ms": [
+      1391.5436000097543,
+      1387.472299975343,
+      1343.9625999890268,
+      1367.1953999437392,
+      1334.936499944888,
+      1342.0094000175595
+    ]
+  },
+  "candidate_fresh_repeat": {
+    "n": 3,
+    "p50_ms": 1333.8197999401018,
+    "p95_ms": 1410.2728000143543,
+    "values_ms": [
+      1277.6325999293476,
+      1333.8197999401018,
+      1410.2728000143543
+    ]
+  },
+  "exact_cache": {
+    "n": 3,
+    "p50_ms": 101.59099998418242,
+    "p95_ms": 132.50480010174215,
+    "values_ms": [
+      101.59099998418242,
+      100.25689995381981,
+      132.50480010174215
+    ]
+  },
+  "details": [
+    {
+      "id": "train-pt1",
+      "part": "train",
+      "native_exact": true,
+      "wer": 0,
+      "oracle": {
+        "timestamps": true,
+        "srt_exact": true,
+        "errors": 0,
+        "words": 8,
+        "wer": 0,
+        "verified": true
+      },
+      "approved": true,
+      "native_calls": 1,
+      "final": {
+        "revision": "cb92224c35e9826e7e1dcfdd786a24fbf6295ef5f63b4c767818cc0446bcca75",
+        "preflightKey": "a8441833b26374eda560f65609a2d13b926902d4ef702512a7bb65a62b8f6afc",
+        "approved": true,
+        "resultDigest": "2185abd60d3b287ee133c113de89c58bb158f9e32dc39fae27099483e652247c",
+        "stages": [
+          {
+            "factory": "recipes",
+            "operation": "conformidade",
+            "result": {
+              "tipo": "conformidade",
+              "versao": "31.0",
+              "evidencia_sha256": "acd38daa460698ae82ef572980dad95fb73019bc23512fd0917059a3208dcf9b",
+              "estado_publicacao": "candidato",
+              "politica": "somente_simulacao",
+              "distancia": 0,
+              "variante": [
+                "transcribe",
+                "srt"
+              ],
+              "edicoes": [
+                {
+                  "op": "igual",
+                  "de": "transcribe",
+                  "para": "transcribe"
+                },
+                {
+                  "op": "igual",
+                  "de": "srt",
+                  "para": "srt"
+                }
+              ],
+              "empates": 1,
+              "conforme": true,
+              "aviso": "Distância de edição de sequências finitas; não implica autorização de reparo, concorrência ou causalidade."
+            },
+            "revision": "cb92224c35e9826e7e1dcfdd786a24fbf6295ef5f63b4c767818cc0446bcca75"
+          },
+          {
+            "factory": "rules",
+            "operation": "MotorRegras.decidir",
+            "result": {
+              "decision": "permitido",
+              "facts": {
+                "native_verified": "verdadeiro",
+                "trace": "verdadeiro",
+                "source_current": "verdadeiro",
+                "offline": "verdadeiro"
+              },
+              "approved": true,
+              "ruleSha": "b2e3a3ee3e54e9e2c83375e3a4ed41917eb61a358740e6f721339b2a17278d9e"
+            },
+            "revision": "cb92224c35e9826e7e1dcfdd786a24fbf6295ef5f63b4c767818cc0446bcca75"
+          },
+          {
+            "factory": "metacognition",
+            "operation": "validate",
+            "result": [
+              true,
+              "validado_estrutural"
+            ],
+            "revision": "cb92224c35e9826e7e1dcfdd786a24fbf6295ef5f63b4c767818cc0446bcca75"
+          }
+        ]
+      }
+    },
+    {
+      "id": "train-pt2",
+      "part": "train",
+      "native_exact": true,
+      "wer": 0,
+      "oracle": {
+        "timestamps": true,
+        "srt_exact": true,
+        "errors": 0,
+        "words": 8,
+        "wer": 0,
+        "verified": true
+      },
+      "approved": true,
+      "native_calls": 1,
+      "final": {
+        "revision": "cb92224c35e9826e7e1dcfdd786a24fbf6295ef5f63b4c767818cc0446bcca75",
+        "preflightKey": "725fe89f232c62c7f22c2ab56d965c159c252b3820249b9524cd942b43706786",
+        "approved": true,
+        "resultDigest": "1da4769156fe6134fd15c60731f50991e063369a0730729c8cf2c5793d75b33b",
+        "stages": [
+          {
+            "factory": "recipes",
+            "operation": "conformidade",
+            "result": {
+              "tipo": "conformidade",
+              "versao": "31.0",
+              "evidencia_sha256": "acd38daa460698ae82ef572980dad95fb73019bc23512fd0917059a3208dcf9b",
+              "estado_publicacao": "candidato",
+              "politica": "somente_simulacao",
+              "distancia": 0,
+              "variante": [
+                "transcribe",
+                "srt"
+              ],
+              "edicoes": [
+                {
+                  "op": "igual",
+                  "de": "transcribe",
+                  "para": "transcribe"
+                },
+                {
+                  "op": "igual",
+                  "de": "srt",
+                  "para": "srt"
+                }
+              ],
+              "empates": 1,
+              "conforme": true,
+              "aviso": "Distância de edição de sequências finitas; não implica autorização de reparo, concorrência ou causalidade."
+            },
+            "revision": "cb92224c35e9826e7e1dcfdd786a24fbf6295ef5f63b4c767818cc0446bcca75"
+          },
+          {
+            "factory": "rules",
+            "operation": "MotorRegras.decidir",
+            "result": {
+              "decision": "permitido",
+              "facts": {
+                "native_verified": "verdadeiro",
+                "trace": "verdadeiro",
+                "source_current": "verdadeiro",
+                "offline": "verdadeiro"
+              },
+              "approved": true,
+              "ruleSha": "b2e3a3ee3e54e9e2c83375e3a4ed41917eb61a358740e6f721339b2a17278d9e"
+            },
+            "revision": "cb92224c35e9826e7e1dcfdd786a24fbf6295ef5f63b4c767818cc0446bcca75"
+          },
+          {
+            "factory": "metacognition",
+            "operation": "validate",
+            "result": [
+              true,
+              "validado_estrutural"
+            ],
+            "revision": "cb92224c35e9826e7e1dcfdd786a24fbf6295ef5f63b4c767818cc0446bcca75"
+          }
+        ]
+      }
+    },
+    {
+      "id": "train-en1",
+      "part": "train",
+      "native_exact": true,
+      "wer": 0,
+      "oracle": {
+        "timestamps": false,
+        "srt_exact": true,
+        "errors": 0,
+        "words": 8,
+        "wer": 0,
+        "verified": false
+      },
+      "approved": false,
+      "native_calls": 1,
+      "final": {
+        "revision": "cb92224c35e9826e7e1dcfdd786a24fbf6295ef5f63b4c767818cc0446bcca75",
+        "preflightKey": "eb7d7522a56085284d0d62d6d2db4f507f8133e83f3b2ee01e59d97d09be363a",
+        "approved": false,
+        "resultDigest": "e2f493b6671995266a14eb546da6aa0ceae67bfe540a9c4dab3457e2c7efbf16",
+        "stages": [
+          {
+            "factory": "recipes",
+            "operation": "conformidade",
+            "result": {
+              "tipo": "conformidade",
+              "versao": "31.0",
+              "evidencia_sha256": "acd38daa460698ae82ef572980dad95fb73019bc23512fd0917059a3208dcf9b",
+              "estado_publicacao": "candidato",
+              "politica": "somente_simulacao",
+              "distancia": 0,
+              "variante": [
+                "transcribe",
+                "srt"
+              ],
+              "edicoes": [
+                {
+                  "op": "igual",
+                  "de": "transcribe",
+                  "para": "transcribe"
+                },
+                {
+                  "op": "igual",
+                  "de": "srt",
+                  "para": "srt"
+                }
+              ],
+              "empates": 1,
+              "conforme": true,
+              "aviso": "Distância de edição de sequências finitas; não implica autorização de reparo, concorrência ou causalidade."
+            },
+            "revision": "cb92224c35e9826e7e1dcfdd786a24fbf6295ef5f63b4c767818cc0446bcca75"
+          },
+          {
+            "factory": "rules",
+            "operation": "MotorRegras.decidir",
+            "result": {
+              "decision": "sem_decisao",
+              "facts": {
+                "native_verified": "falso",
+                "trace": "verdadeiro",
+                "source_current": "verdadeiro",
+                "offline": "verdadeiro"
+              },
+              "approved": false,
+              "ruleSha": "b2e3a3ee3e54e9e2c83375e3a4ed41917eb61a358740e6f721339b2a17278d9e"
+            },
+            "revision": "cb92224c35e9826e7e1dcfdd786a24fbf6295ef5f63b4c767818cc0446bcca75"
+          },
+          {
+            "factory": "metacognition",
+            "operation": "validate",
+            "result": [
+              true,
+              "validado_estrutural"
+            ],
+            "revision": "cb92224c35e9826e7e1dcfdd786a24fbf6295ef5f63b4c767818cc0446bcca75"
+          }
+        ]
+      }
+    },
+    {
+      "id": "hold-pt1",
+      "part": "holdout",
+      "native_exact": true,
+      "wer": 0,
+      "oracle": {
+        "timestamps": true,
+        "srt_exact": true,
+        "errors": 0,
+        "words": 7,
+        "wer": 0,
+        "verified": true
+      },
+      "approved": true,
+      "native_calls": 1,
+      "final": {
+        "revision": "cb92224c35e9826e7e1dcfdd786a24fbf6295ef5f63b4c767818cc0446bcca75",
+        "preflightKey": "2298f4d1d331b771db852612ba9c5d8832e38cf4d6670f0203372d0e5d688f87",
+        "approved": true,
+        "resultDigest": "715a84d5f8030e5454175d75728d1319ed1bb8dbdb9aef1f8f34396fad7c894b",
+        "stages": [
+          {
+            "factory": "recipes",
+            "operation": "conformidade",
+            "result": {
+              "tipo": "conformidade",
+              "versao": "31.0",
+              "evidencia_sha256": "acd38daa460698ae82ef572980dad95fb73019bc23512fd0917059a3208dcf9b",
+              "estado_publicacao": "candidato",
+              "politica": "somente_simulacao",
+              "distancia": 0,
+              "variante": [
+                "transcribe",
+                "srt"
+              ],
+              "edicoes": [
+                {
+                  "op": "igual",
+                  "de": "transcribe",
+                  "para": "transcribe"
+                },
+                {
+                  "op": "igual",
+                  "de": "srt",
+                  "para": "srt"
+                }
+              ],
+              "empates": 1,
+              "conforme": true,
+              "aviso": "Distância de edição de sequências finitas; não implica autorização de reparo, concorrência ou causalidade."
+            },
+            "revision": "cb92224c35e9826e7e1dcfdd786a24fbf6295ef5f63b4c767818cc0446bcca75"
+          },
+          {
+            "factory": "rules",
+            "operation": "MotorRegras.decidir",
+            "result": {
+              "decision": "permitido",
+              "facts": {
+                "native_verified": "verdadeiro",
+                "trace": "verdadeiro",
+                "source_current": "verdadeiro",
+                "offline": "verdadeiro"
+              },
+              "approved": true,
+              "ruleSha": "b2e3a3ee3e54e9e2c83375e3a4ed41917eb61a358740e6f721339b2a17278d9e"
+            },
+            "revision": "cb92224c35e9826e7e1dcfdd786a24fbf6295ef5f63b4c767818cc0446bcca75"
+          },
+          {
+            "factory": "metacognition",
+            "operation": "validate",
+            "result": [
+              true,
+              "validado_estrutural"
+            ],
+            "revision": "cb92224c35e9826e7e1dcfdd786a24fbf6295ef5f63b4c767818cc0446bcca75"
+          }
+        ]
+      }
+    },
+    {
+      "id": "hold-pt2",
+      "part": "holdout",
+      "native_exact": true,
+      "wer": 0,
+      "oracle": {
+        "timestamps": true,
+        "srt_exact": true,
+        "errors": 0,
+        "words": 6,
+        "wer": 0,
+        "verified": true
+      },
+      "approved": true,
+      "native_calls": 1,
+      "final": {
+        "revision": "cb92224c35e9826e7e1dcfdd786a24fbf6295ef5f63b4c767818cc0446bcca75",
+        "preflightKey": "94cdbe6d04792e4bcc39cc7d63a4e8ec12f9a041468756ecffa8b5fb0aba7dfc",
+        "approved": true,
+        "resultDigest": "ee8ba14e663cb212b398193c5820e74d28688f2182b50da0a31023f3c7852f57",
+        "stages": [
+          {
+            "factory": "recipes",
+            "operation": "conformidade",
+            "result": {
+              "tipo": "conformidade",
+              "versao": "31.0",
+              "evidencia_sha256": "acd38daa460698ae82ef572980dad95fb73019bc23512fd0917059a3208dcf9b",
+              "estado_publicacao": "candidato",
+              "politica": "somente_simulacao",
+              "distancia": 0,
+              "variante": [
+                "transcribe",
+                "srt"
+              ],
+              "edicoes": [
+                {
+                  "op": "igual",
+                  "de": "transcribe",
+                  "para": "transcribe"
+                },
+                {
+                  "op": "igual",
+                  "de": "srt",
+                  "para": "srt"
+                }
+              ],
+              "empates": 1,
+              "conforme": true,
+              "aviso": "Distância de edição de sequências finitas; não implica autorização de reparo, concorrência ou causalidade."
+            },
+            "revision": "cb92224c35e9826e7e1dcfdd786a24fbf6295ef5f63b4c767818cc0446bcca75"
+          },
+          {
+            "factory": "rules",
+            "operation": "MotorRegras.decidir",
+            "result": {
+              "decision": "permitido",
+              "facts": {
+                "native_verified": "verdadeiro",
+                "trace": "verdadeiro",
+                "source_current": "verdadeiro",
+                "offline": "verdadeiro"
+              },
+              "approved": true,
+              "ruleSha": "b2e3a3ee3e54e9e2c83375e3a4ed41917eb61a358740e6f721339b2a17278d9e"
+            },
+            "revision": "cb92224c35e9826e7e1dcfdd786a24fbf6295ef5f63b4c767818cc0446bcca75"
+          },
+          {
+            "factory": "metacognition",
+            "operation": "validate",
+            "result": [
+              true,
+              "validado_estrutural"
+            ],
+            "revision": "cb92224c35e9826e7e1dcfdd786a24fbf6295ef5f63b4c767818cc0446bcca75"
+          }
+        ]
+      }
+    },
+    {
+      "id": "hold-en1",
+      "part": "holdout",
+      "native_exact": true,
+      "wer": 0,
+      "oracle": {
+        "timestamps": false,
+        "srt_exact": true,
+        "errors": 0,
+        "words": 8,
+        "wer": 0,
+        "verified": false
+      },
+      "approved": false,
+      "native_calls": 1,
+      "final": {
+        "revision": "cb92224c35e9826e7e1dcfdd786a24fbf6295ef5f63b4c767818cc0446bcca75",
+        "preflightKey": "1a2e8035575401426e7cd419e2646a95486c9c1ba9938ff2ea107508f0ac02b1",
+        "approved": false,
+        "resultDigest": "9703ac62b63ad66e07030826c622cb750917157cf54a6171e113b69b4c76c0c7",
+        "stages": [
+          {
+            "factory": "recipes",
+            "operation": "conformidade",
+            "result": {
+              "tipo": "conformidade",
+              "versao": "31.0",
+              "evidencia_sha256": "acd38daa460698ae82ef572980dad95fb73019bc23512fd0917059a3208dcf9b",
+              "estado_publicacao": "candidato",
+              "politica": "somente_simulacao",
+              "distancia": 0,
+              "variante": [
+                "transcribe",
+                "srt"
+              ],
+              "edicoes": [
+                {
+                  "op": "igual",
+                  "de": "transcribe",
+                  "para": "transcribe"
+                },
+                {
+                  "op": "igual",
+                  "de": "srt",
+                  "para": "srt"
+                }
+              ],
+              "empates": 1,
+              "conforme": true,
+              "aviso": "Distância de edição de sequências finitas; não implica autorização de reparo, concorrência ou causalidade."
+            },
+            "revision": "cb92224c35e9826e7e1dcfdd786a24fbf6295ef5f63b4c767818cc0446bcca75"
+          },
+          {
+            "factory": "rules",
+            "operation": "MotorRegras.decidir",
+            "result": {
+              "decision": "sem_decisao",
+              "facts": {
+                "native_verified": "falso",
+                "trace": "verdadeiro",
+                "source_current": "verdadeiro",
+                "offline": "verdadeiro"
+              },
+              "approved": false,
+              "ruleSha": "b2e3a3ee3e54e9e2c83375e3a4ed41917eb61a358740e6f721339b2a17278d9e"
+            },
+            "revision": "cb92224c35e9826e7e1dcfdd786a24fbf6295ef5f63b4c767818cc0446bcca75"
+          },
+          {
+            "factory": "metacognition",
+            "operation": "validate",
+            "result": [
+              true,
+              "validado_estrutural"
+            ],
+            "revision": "cb92224c35e9826e7e1dcfdd786a24fbf6295ef5f63b4c767818cc0446bcca75"
+          }
+        ]
+      }
+    }
+  ],
+  "holdout_pooled_wer": 0,
+  "gates": {
+    "exact_6": false,
+    "holdout_wer": false,
+    "four_factories": false,
+    "warm_fresh": false,
+    "exact_cache": false,
+    "negative": true,
+    "offline": true,
+    "native_regression": true,
+    "restart": false
+  },
+  "negatives": {
+    "source": true,
+    "model": true,
+    "sha": true,
+    "unknown": true,
+    "goal": true,
+    "partition": true,
+    "model_parameter": true,
+    "holdout_cache": true,
+    "corrupt_fixture": true,
+    "tampered_plan": true,
+    "tampered_cache": true,
+    "unknown_fact": true,
+    "contradiction": true
+  },
+  "regression": {
+    "formatter_exact": true,
+    "empty": true,
+    "backend_available": true,
+    "no_backend": true
+  },
+  "graph": {
+    "plans": 6,
+    "graph": 2,
+    "edges": 1,
+    "receipts": {
+      "holdout": 3,
+      "negative": 2,
+      "positive": 4
+    },
+    "cache": 2,
+    "interrupted": 0
+  },
+  "shortlist": [
+    {
+      "key": "fd860ffe11b1e2046825d9e9cd318a7ce0c45a67946e6186d11ab7f562a24024",
+      "score": 1.5046572725101504
+    },
+    {
+      "key": "0d7f4ea2ebadceb425246c392721014b6e555c4e5d690a81c8aaf6ff1772889a",
+      "score": 1.3877962048022152
+    }
+  ],
+  "model_calls": 15,
+  "model_device": {
+    "device": "cpu",
+    "compute_type": "int8_float32"
+  },
+  "fixture_source": "Windows SAPI Maria pt-BR and Zira en-US neutral authored phrases",
+  "offline_attempts": [],
+  "stable_changed": false,
+  "training": false,
+  "await_restart": false,
+  "restart": {
+    "verified": false,
+    "before": {
+      "plans": 6,
+      "graph": 2,
+      "edges": 1,
+      "receipts": {
+        "holdout": 3,
+        "negative": 2,
+        "positive": 4
+      },
+      "cache": 2,
+      "interrupted": 1
+    },
+    "after": {
+      "plans": 6,
+      "graph": 2,
+      "edges": 1,
+      "receipts": {
+        "holdout": 3,
+        "negative": 2,
+        "positive": 4
+      },
+      "cache": 2,
+      "interrupted": 1
+    },
+    "model_calls": 0,
+    "cache_matches": [
+      true,
+      true,
+      false
+    ]
+  },
+  "passed": false
+}
