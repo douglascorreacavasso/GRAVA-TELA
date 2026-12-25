@@ -1,0 +1,78 @@
+{
+  "schema": "grava-r461-r11-prereg/1",
+  "scope": "Only locally synthesized neutral phrases in candidate; no speech recordings, music, third-party media, networks or weight changes",
+  "model": "Systran/faster-whisper-base@ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66",
+  "params": {
+    "compute_type": "int8",
+    "device": "cpu",
+    "threads": 2,
+    "beam_size": 5
+  },
+  "fixtures": [
+    {
+      "id": "train-pt3",
+      "part": "train",
+      "lang": "pt",
+      "voice": 0,
+      "rate": 0,
+      "text": "A mochila preta ficou atrás da cadeira."
+    },
+    {
+      "id": "train-en2",
+      "part": "train",
+      "lang": "en",
+      "voice": 1,
+      "rate": 1,
+      "text": "A quiet lamp stands next to the sofa."
+    },
+    {
+      "id": "train-en3",
+      "part": "train",
+      "lang": "en",
+      "voice": 1,
+      "rate": -1,
+      "text": "Please put the empty glass in the cupboard."
+    },
+    {
+      "id": "hold-pt3",
+      "part": "holdout",
+      "lang": "pt",
+      "voice": 0,
+      "rate": -2,
+      "text": "O jardim recebeu uma visita pela manhã."
+    },
+    {
+      "id": "hold-en2",
+      "part": "holdout",
+      "lang": "en",
+      "voice": 1,
+      "rate": 0,
+      "text": "The small suitcase waits beside the stairs."
+    },
+    {
+      "id": "hold-en3",
+      "part": "holdout",
+      "lang": "en",
+      "voice": 1,
+      "rate": 2,
+      "text": "We moved the yellow basket into the hallway."
+    }
+  ],
+  "gates": {
+    "native_vs_candidate_exact": "6/6 raw segments exact to unmodified native, corrected text/start identical, only end clamp physically valid; SRT native output matches independent oracle",
+    "holdout_quality": "each WER <= 0.25, pooled <= 0.15, every timestamp strictly within physical duration",
+    "four_factories": "all native fresh prechecks/final each",
+    "warm_fresh": "3/3 same plans fresh inference, reuse receipts only no duplicate graph",
+    "exact_cache": "3/3 exact byte output validated after source/model/pin integrity, zero inference, lower median vs cold same task",
+    "restart": "same graph, no queued replay; tampered plan and cache rejected",
+    "negative": "invalid source, model digest, wrong hash, unregistered file, corrupt fixture, unsupported goal, cross-partition, tamper; zero native and no graph; clamp rejects malformed, NaN, inverted, start outside audio and overlap; valid input unchanged",
+    "no_network": "socket/subprocess audit deny; no attempt",
+    "regression": "segments_to_srt native formatting and backend failure unchanged; model/source pins unchanged"
+  },
+  "limits": "3 train 3 holdout; baseline native then candidate and 3 fresh train reruns, 3 exact cache; no test holdout tuning",
+  "causalChange": {
+    "priorProof": "54a15e64cb7136eb08cc71e38cdd42475ad31f9d125a04d0c8476868af7d1489",
+    "reason": "English synthetic native timestamps ended at 7.0 s despite source duration ~3.2/3.4 s; source duration exact via WAV metadata",
+    "rule": "Only clamp end greater than physical duration if original start valid and finite, original end greater than start, no overlaps/order violations; record original and corrected. Never alter text or start; reject malformed/inverted/start >= duration/nonfinite/overlap."
+  }
+}
