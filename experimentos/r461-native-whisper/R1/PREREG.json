@@ -1,0 +1,73 @@
+{
+  "schema": "grava-r461-prereg/1",
+  "scope": "Only locally synthesized neutral phrases in candidate; no speech recordings, music, third-party media, networks or weight changes",
+  "model": "Systran/faster-whisper-base@ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66",
+  "params": {
+    "compute_type": "int8",
+    "device": "cpu",
+    "threads": 2,
+    "beam_size": 5
+  },
+  "fixtures": [
+    {
+      "id": "train-pt1",
+      "part": "train",
+      "lang": "pt",
+      "voice": 0,
+      "rate": -1,
+      "text": "A caixa verde está ao lado da porta."
+    },
+    {
+      "id": "train-pt2",
+      "part": "train",
+      "lang": "pt",
+      "voice": 0,
+      "rate": 1,
+      "text": "A chaleira ficou perto da pia da cozinha."
+    },
+    {
+      "id": "train-en1",
+      "part": "train",
+      "lang": "en",
+      "voice": 1,
+      "rate": 0,
+      "text": "The red bicycle is beside the garden fence."
+    },
+    {
+      "id": "hold-pt1",
+      "part": "holdout",
+      "lang": "pt",
+      "voice": 0,
+      "rate": 0,
+      "text": "Hoje a biblioteca abre depois do almoço."
+    },
+    {
+      "id": "hold-pt2",
+      "part": "holdout",
+      "lang": "pt",
+      "voice": 0,
+      "rate": 2,
+      "text": "O pacote pequeno chegou na recepção."
+    },
+    {
+      "id": "hold-en1",
+      "part": "holdout",
+      "lang": "en",
+      "voice": 1,
+      "rate": -1,
+      "text": "The silver clock rests on the wooden shelf."
+    }
+  ],
+  "gates": {
+    "native_vs_candidate_exact": "6/6 normalized segments and SRT byte-identical to independent raw native baseline",
+    "holdout_quality": "each WER <= 0.25, pooled <= 0.15, timestamps valid",
+    "four_factories": "all native fresh prechecks/final each",
+    "warm_fresh": "3/3 same plans fresh inference, reuse receipts only no duplicate graph",
+    "exact_cache": "3/3 exact byte output validated after source/model/pin integrity, zero inference, lower median vs cold same task",
+    "restart": "same graph, no queued replay; tampered plan and cache rejected",
+    "negative": "invalid source, model digest, wrong hash, unregistered file, corrupt fixture, unsupported goal, cross-partition, tamper; zero native and no graph",
+    "no_network": "socket/subprocess audit deny; no attempt",
+    "regression": "segments_to_srt native formatting and backend failure unchanged; model/source pins unchanged"
+  },
+  "limits": "3 train 3 holdout; baseline native then candidate and 3 fresh train reruns, 3 exact cache; no test holdout tuning"
+}
