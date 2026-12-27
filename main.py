@@ -63,6 +63,8 @@ def _moldura_windows(hwnd, owner):
     style = api(u, "GetWindowLongW", w.LONG, ptr, c.c_int)
     position = api(u, "SetWindowPos", w.BOOL, ptr, ptr, *([c.c_int] * 5))
     dpi = api(u, "GetDpiForWindow", w.UINT, ptr) if hasattr(u, "GetDpiForWindow") else lambda h: 96
+    adjust = api(u, "AdjustWindowRectExForDpi", w.BOOL, c.POINTER(rect), w.DWORD, w.BOOL, w.DWORD, w.UINT) if hasattr(u, "AdjustWindowRectExForDpi") else None
+    classic = api(u, "AdjustWindowRectEx", w.BOOL, c.POINTER(rect), w.DWORD, w.BOOL, w.DWORD)
     last = None
 
     def frame(h, msg, wp, lp, ident, data):
@@ -78,6 +80,14 @@ def _moldura_windows(hwnd, owner):
                 full = bool(zoom(h))
                 edge = round((8 if full else 3) * scale)
                 bar, button, radius = round(27*scale), round(42*scale), round(14*scale)
+                # Preserve native client margins. WinForms uses these to recover RestoreBounds.
+                if not full:
+                    margins = rect()
+                    args = (c.byref(margins), flags, False, style(h, -20))
+                    valid = adjust(*args, dpi(h) or 96) if adjust else classic(*args)
+                    if valid and margins.right > 0 and -margins.top > margins.right:
+                        edge = margins.right
+                        bar = -margins.top - edge
                 if msg == 0x83 and lp:  # WM_NCCALCSIZE
                     r = c.cast(lp, c.POINTER(rect)).contents
                     r.left += edge
@@ -131,9 +141,9 @@ def _moldura_windows(hwnd, owner):
                     if not full and flags & 0x40000:
                         side = -1 if x < edge else 1 if x >= width-edge else 0
                         if y < edge:
-                            return 13 + side
+                            return 13 if side < 0 else 14 if side > 0 else 12
                         if y >= height-edge:
-                            return 16 + side
+                            return 16 if side < 0 else 17 if side > 0 else 15
                         if side:
                             return 10 if side < 0 else 11
                     if y < edge + bar:
